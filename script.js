@@ -35,6 +35,13 @@ const RhythmGame = (() => {
     isInitialized: false
   };
 
+  const fxState = {
+    successPulseTimer: 0,
+    errorShakeTimer: 0,
+    comboBurstTimer: 0,
+    comboBurstLabel: ""
+  };
+
   /**
    * Returns true only when continuous animation frames are needed (saves CPU when idle).
    */
@@ -46,6 +53,10 @@ const RhythmGame = (() => {
       typeof PatternMatcher !== "undefined" && PatternMatcher.hasActiveFeedback();
     const milestoneActive =
       typeof ComboSystem !== "undefined" && ComboSystem.hasActiveMilestone();
+    const fxActive =
+      fxState.successPulseTimer > 0 ||
+      fxState.errorShakeTimer > 0 ||
+      fxState.comboBurstTimer > 0;
     const timerActive = typeof GameTimer !== "undefined" && GameTimer.isRunning();
     const windHeld =
       typeof InputControls !== "undefined" && InputControls.getHeldWindDirection() !== 0;
@@ -58,6 +69,7 @@ const RhythmGame = (() => {
       (animActive ||
         matchFeedbackActive ||
         milestoneActive ||
+        fxActive ||
         timerActive ||
         windHeld ||
         autoNextActive)
@@ -205,6 +217,11 @@ const RhythmGame = (() => {
         let criticalTensionFailure = false;
         if (typeof TensionSystem !== "undefined") {
           if (matchResult.status === "incorrect") {
+            fxState.errorShakeTimer = 0.32;
+            if (typeof SoundFX !== "undefined") {
+              SoundFX.unlock();
+              SoundFX.playWindIncorrect();
+            }
             const tSnap = TensionSystem.applyMistake();
             if (tSnap.criticalFailure) {
               criticalTensionFailure = true;
@@ -215,6 +232,10 @@ const RhythmGame = (() => {
             }
           } else if (matchResult.status === "correct" || matchResult.status === "completed") {
             TensionSystem.applyCorrectStep(matchResult.status === "completed");
+            if (matchResult.status === "correct" && typeof SoundFX !== "undefined") {
+              SoundFX.unlock();
+              SoundFX.playWindCorrect();
+            }
           }
         }
 
@@ -222,12 +243,24 @@ const RhythmGame = (() => {
         let levelCompleted = false;
         if (typeof ComboSystem !== "undefined") {
           if (matchResult.status === "completed") {
+            fxState.successPulseTimer = 0.55;
+            if (typeof SoundFX !== "undefined") {
+              SoundFX.unlock();
+              SoundFX.playPatternComplete();
+            }
             const comboRes = ComboSystem.onPatternCompleted(
               state.currentLevel,
               matchResult.total,
               (seconds) =>
                 typeof GameTimer !== "undefined" ? GameTimer.addBonusTime(seconds) : seconds
             );
+            if (comboRes.isMilestone) {
+              fxState.comboBurstTimer = 0.85;
+              fxState.comboBurstLabel = `${comboRes.currentCombo}x COMBO!`;
+              if (typeof SoundFX !== "undefined") {
+                SoundFX.playComboMilestone(comboRes.currentCombo);
+              }
+            }
             message += ` +${comboRes.pointsAwarded} pts (Combo ${comboRes.currentCombo}x)`;
             if (comboRes.bonusGranted > 0) {
               message += ` +${comboRes.bonusGranted}s Bonus Time!`;
@@ -460,9 +493,20 @@ const RhythmGame = (() => {
 
   function setState(nextState) {
     if (!VALID_STATES.has(nextState)) return;
+    const prevState = state.gameState;
 
     state.gameState = nextState;
     state.elapsedInState = 0;
+
+    if (nextState === GAME_STATES.WON && prevState !== GAME_STATES.WON) {
+      if (typeof SoundFX !== "undefined") {
+        SoundFX.playVictory();
+      }
+    } else if (nextState === GAME_STATES.GAME_OVER && prevState !== GAME_STATES.GAME_OVER) {
+      if (typeof SoundFX !== "undefined") {
+        SoundFX.playGameOver();
+      }
+    }
 
     if (typeof GameTimer !== "undefined") {
       if (nextState === GAME_STATES.PAUSED) {
@@ -800,6 +844,15 @@ const RhythmGame = (() => {
     if (typeof ComboSystem !== "undefined") {
       ComboSystem.update(deltaTime);
     }
+    if (fxState.successPulseTimer > 0) {
+      fxState.successPulseTimer = Math.max(0, fxState.successPulseTimer - deltaTime);
+    }
+    if (fxState.errorShakeTimer > 0) {
+      fxState.errorShakeTimer = Math.max(0, fxState.errorShakeTimer - deltaTime);
+    }
+    if (fxState.comboBurstTimer > 0) {
+      fxState.comboBurstTimer = Math.max(0, fxState.comboBurstTimer - deltaTime);
+    }
     if (state.autoNextTimer > 0) {
       state.autoNextTimer = Math.max(0, state.autoNextTimer - deltaTime);
       if (state.autoNextTimer === 0 && state.gameState === GAME_STATES.PLAYING) {
@@ -861,14 +914,14 @@ const RhythmGame = (() => {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    ctx.setTransform(
-      canvas.width / LOGICAL_WIDTH,
-      0,
-      0,
-      canvas.height / LOGICAL_HEIGHT,
-      0,
-      0
-    );
+    const scaleX = canvas.width / LOGICAL_WIDTH;
+    const scaleY = canvas.height / LOGICAL_HEIGHT;
+    const shakeX =
+      state.gameState === GAME_STATES.PLAYING && fxState.errorShakeTimer > 0
+        ? Math.sin(fxState.errorShakeTimer * 55) * 4.5 * (fxState.errorShakeTimer / 0.32)
+        : 0;
+
+    ctx.setTransform(scaleX, 0, 0, scaleY, shakeX * scaleX, 0);
 
     const animSnapshot =
       typeof ThreadAnimation !== "undefined" ? ThreadAnimation.getSnapshot() : null;
@@ -931,6 +984,8 @@ const RhythmGame = (() => {
       SeamPatterns.draw(ctx, LOGICAL_WIDTH, matchSnapshot);
     }
 
+    drawWorkshopFx(ctx);
+
     switch (state.gameState) {
       case GAME_STATES.PLAYING:
         break;
@@ -980,6 +1035,51 @@ const RhythmGame = (() => {
           "rgba(18, 10, 5, 0.55)"
         );
         break;
+    }
+  }
+
+  function drawWorkshopFx(ctx) {
+    if (fxState.successPulseTimer > 0) {
+      const progress = 1 - fxState.successPulseTimer / 0.55;
+      const alpha = Math.max(0, 1 - progress);
+      ctx.save();
+      ctx.strokeStyle = `rgba(104, 201, 122, ${(alpha * 0.72).toFixed(3)})`;
+      ctx.lineWidth = 4 * (1 - progress * 0.5);
+      ctx.beginPath();
+      ctx.arc(LOGICAL_WIDTH / 2, LOGICAL_HEIGHT * 0.56, 70 + progress * 95, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (fxState.errorShakeTimer > 0) {
+      const alpha = (fxState.errorShakeTimer / 0.32) * 0.16;
+      ctx.save();
+      ctx.fillStyle = `rgba(217, 79, 61, ${alpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      ctx.restore();
+    }
+
+    if (fxState.comboBurstTimer > 0) {
+      const progress = 1 - fxState.comboBurstTimer / 0.85;
+      const alpha = Math.max(0, 1 - progress);
+      ctx.save();
+      for (let i = 0; i < 6; i++) {
+        const angle = (Math.PI * 2 * i) / 6 + progress * 0.6;
+        const dist = 28 + progress * 68;
+        const px = LOGICAL_WIDTH / 2 + Math.cos(angle) * dist;
+        const py = 128 + Math.sin(angle) * (dist * 0.45) - progress * 18;
+        ctx.fillStyle = `rgba(247, 207, 115, ${(alpha * 0.9).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5 * (1 - progress * 0.5), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (fxState.comboBurstLabel) {
+        ctx.fillStyle = `rgba(247, 207, 115, ${alpha.toFixed(3)})`;
+        ctx.font = "bold 20px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText(fxState.comboBurstLabel, LOGICAL_WIDTH / 2, 118 - progress * 22);
+      }
+      ctx.restore();
     }
   }
 
@@ -1043,6 +1143,10 @@ const RhythmGame = (() => {
     state.levelInfo = levelInfo;
     state.gameState = GAME_STATES.PLAYING;
     state.autoNextTimer = 0;
+    fxState.successPulseTimer = 0;
+    fxState.errorShakeTimer = 0;
+    fxState.comboBurstTimer = 0;
+    fxState.comboBurstLabel = "";
 
     if (typeof GameTimer !== "undefined") {
       GameTimer.startForLevel(levelNumber);
@@ -1154,6 +1258,7 @@ const RhythmGame = (() => {
     setThreadColor,
     setState,
     getState,
+    getFxState: () => ({ ...fxState }),
     update,
     draw
   };

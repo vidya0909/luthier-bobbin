@@ -178,16 +178,25 @@ function initSettingsPanel() {
   }
 
   syncSettingsUI();
+  if (typeof SoundFX !== "undefined") {
+    SoundFX.setSettings(currentSettings);
+  }
 
   musicSlider.addEventListener("input", () => {
     currentSettings.musicVolume = Number(musicSlider.value);
     saveSettings(currentSettings);
+    if (typeof SoundFX !== "undefined") {
+      SoundFX.setSettings(currentSettings);
+    }
     syncSettingsUI(`Music volume set to ${currentSettings.musicVolume}% (saved locally).`);
   });
 
   sfxSlider.addEventListener("input", () => {
     currentSettings.sfxVolume = Number(sfxSlider.value);
     saveSettings(currentSettings);
+    if (typeof SoundFX !== "undefined") {
+      SoundFX.setSettings(currentSettings);
+    }
     syncSettingsUI(
       `Sound effects volume set to ${currentSettings.sfxVolume}% (saved locally).`
     );
@@ -196,6 +205,9 @@ function initSettingsPanel() {
   sfxToggle.addEventListener("change", () => {
     currentSettings.sfxEnabled = sfxToggle.checked;
     saveSettings(currentSettings);
+    if (typeof SoundFX !== "undefined") {
+      SoundFX.setSettings(currentSettings);
+    }
     syncSettingsUI(
       currentSettings.sfxEnabled
         ? "Sound effects enabled (saved locally)."
