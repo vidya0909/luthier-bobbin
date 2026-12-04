@@ -202,10 +202,13 @@ const RhythmGame = (() => {
         message = matchResult.message;
 
         // Update String Tension based on pattern match outcome
+        let criticalTensionFailure = false;
         if (typeof TensionSystem !== "undefined") {
           if (matchResult.status === "incorrect") {
             const tSnap = TensionSystem.applyMistake();
-            if (tSnap.isCritical) {
+            if (tSnap.criticalFailure) {
+              criticalTensionFailure = true;
+            } else if (tSnap.isCritical) {
               message += " ⛔ CRITICAL TENSION (100%)! Winding locked — press Space or Release Tension.";
             } else if (tSnap.isWarning) {
               message += ` ⚠ High tension (${tSnap.tension}%)!`;
@@ -244,6 +247,16 @@ const RhythmGame = (() => {
               message += " Combo reset to 0x!";
             }
           }
+        }
+
+        if (criticalTensionFailure) {
+          state.autoNextTimer = 0;
+          if (typeof ThreadAnimation !== "undefined") {
+            ThreadAnimation.stop();
+          }
+          setControlFeedback("String snapped! Critical tension failure — Game Over.");
+          setState(GAME_STATES.GAME_OVER);
+          return;
         }
 
         if (levelCompleted) {
@@ -318,6 +331,7 @@ const RhythmGame = (() => {
    * Selects Bobbin 1 or Bobbin 2 (used by keys 1/2 and mouse clicks on canvas).
    */
   function selectBobbin(bobbinNumber) {
+    if (state.gameState !== GAME_STATES.PLAYING) return;
     if (typeof ThreadAnimation === "undefined") return;
 
     if (state.currentLevel !== 2) {
@@ -462,7 +476,14 @@ const RhythmGame = (() => {
         if (typeof SpoolManager !== "undefined" && SpoolManager.hasDepletedGameOver()) {
           SpoolManager.resetForLevel(state.currentLevel);
         }
+        if (typeof TensionSystem !== "undefined" && TensionSystem.hasCriticalFailure()) {
+          TensionSystem.resetForLevel(state.currentLevel);
+        }
       } else {
+        state.autoNextTimer = 0;
+        if (typeof ThreadAnimation !== "undefined") {
+          ThreadAnimation.stop();
+        }
         GameTimer.stop();
       }
     }
@@ -679,6 +700,8 @@ const RhythmGame = (() => {
           state.currentLevel === 2
             ? "You mastered all 5 dual-bobbin seam patterns!"
             : "You completed all 4 guided seam patterns!";
+      } else if (typeof TensionSystem !== "undefined" && TensionSystem.hasCriticalFailure()) {
+        subtitle.textContent = "String snapped under critical tension!";
       } else if (typeof SpoolManager !== "undefined" && SpoolManager.hasDepletedGameOver()) {
         subtitle.textContent = "Your required thread spool ran empty.";
       } else if (typeof GameTimer !== "undefined" && GameTimer.hasTimedOut()) {
@@ -932,7 +955,9 @@ const RhythmGame = (() => {
 
       case GAME_STATES.GAME_OVER: {
         let gameOverMsg = "GAME OVER state — Press Space or R to restart level";
-        if (typeof SpoolManager !== "undefined" && SpoolManager.hasDepletedGameOver()) {
+        if (typeof TensionSystem !== "undefined" && TensionSystem.hasCriticalFailure()) {
+          gameOverMsg = "String snapped under critical tension! Press Space or R to restart";
+        } else if (typeof SpoolManager !== "undefined" && SpoolManager.hasDepletedGameOver()) {
           gameOverMsg = "Out of thread! Required spool depleted — Press Space or R to restart";
         } else if (typeof GameTimer !== "undefined" && GameTimer.hasTimedOut()) {
           gameOverMsg = "Time's up! Press Space or R to restart level";
@@ -1012,6 +1037,7 @@ const RhythmGame = (() => {
 
   function startLevel(levelNumber = 1, levelInfo = {}) {
     if (!initCanvas()) return;
+    stopLoop();
 
     state.currentLevel = levelNumber;
     state.levelInfo = levelInfo;

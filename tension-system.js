@@ -34,7 +34,9 @@ const TensionSystem = (() => {
   const state = {
     level: 1,
     tension: 0,
-    pulseTimer: 0
+    pulseTimer: 0,
+    criticalHits: 0,
+    criticalFailure: false
   };
 
   function getConfig(levelNumber = state.level) {
@@ -45,6 +47,8 @@ const TensionSystem = (() => {
     state.level = levelNumber === 2 ? 2 : 1;
     state.tension = 0;
     state.pulseTimer = 0;
+    state.criticalHits = 0;
+    state.criticalFailure = false;
   }
 
   function getTension() {
@@ -72,14 +76,29 @@ const TensionSystem = (() => {
     return state.tension < CRITICAL_THRESHOLD;
   }
 
+  function hasCriticalFailure() {
+    return state.criticalFailure;
+  }
+
   /**
    * Increases tension on an incorrect winding input.
+   * Reaching critical (100%) a second time in the same run snaps the string (Critical Failure).
    */
   function applyMistake(customIncrease = null) {
     const cfg = getConfig();
+    const wasCritical = state.tension >= CRITICAL_THRESHOLD;
     const delta = customIncrease !== null ? customIncrease : cfg.mistakeIncrease;
     state.tension = Math.min(MAX_TENSION, state.tension + delta);
     state.pulseTimer = 0.7;
+
+    if (state.tension >= CRITICAL_THRESHOLD) {
+      if (!wasCritical) {
+        state.criticalHits += 1;
+      }
+      if (wasCritical || state.criticalHits >= 2) {
+        state.criticalFailure = true;
+      }
+    }
 
     return getSnapshot();
   }
@@ -137,6 +156,8 @@ const TensionSystem = (() => {
       isWarning: status === "warning",
       isCritical: status === "critical",
       canWind: status !== "critical",
+      criticalHits: state.criticalHits,
+      criticalFailure: state.criticalFailure,
       pulseTimer: state.pulseTimer
     };
   }
@@ -292,6 +313,7 @@ const TensionSystem = (() => {
     getStatus,
     isWarning,
     isCritical,
+    hasCriticalFailure,
     canWind,
     applyMistake,
     applyCorrectStep,

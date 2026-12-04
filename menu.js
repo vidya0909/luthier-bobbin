@@ -204,11 +204,15 @@ function initSettingsPanel() {
   });
 }
 
+let isMenuInitialized = false;
+
 /**
  * Connects all buttons for Main Menu, Level Selection, How to Play, and Settings.
  */
 function initWorkshopNavigation() {
+  if (isMenuInitialized) return;
   if (!ensureAuthenticated()) return;
+  isMenuInitialized = true;
 
   // Main Menu buttons
   const playGameBtn = document.getElementById("playGameBtn");
@@ -216,6 +220,7 @@ function initWorkshopNavigation() {
   const howToPlayBtn = document.getElementById("howToPlayBtn");
   const settingsBtn = document.getElementById("settingsBtn");
   const backToLevelsBtn = document.getElementById("backToLevelsBtn");
+  const resultLevelSelectBtn = document.getElementById("resultLevelSelectBtn");
 
   if (playGameBtn) {
     playGameBtn.addEventListener("click", () => showScreen("levelSelectScreen"));
@@ -231,6 +236,9 @@ function initWorkshopNavigation() {
   }
   if (backToLevelsBtn) {
     backToLevelsBtn.addEventListener("click", () => showScreen("levelSelectScreen"));
+  }
+  if (resultLevelSelectBtn) {
+    resultLevelSelectBtn.addEventListener("click", () => showScreen("levelSelectScreen"));
   }
 
   // All "Back to Main Menu" buttons across secondary screens
