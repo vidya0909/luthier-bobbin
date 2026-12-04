@@ -21,7 +21,7 @@ const LEVEL_DATA = {
     badge: "Level 2 — Medium",
     title: "Dual Bobbin Challenge",
     summary:
-      "Level 2 test animation: watch connected threads wrap smoothly around both workshop bobbins."
+      "Goal: Complete 5 dual-bobbin patterns! Press 1/2 (or click bobbins) to switch lanes, and A/← or D/→ to wind."
   }
 };
 

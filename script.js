@@ -234,9 +234,9 @@ const RhythmGame = (() => {
 
             if (comboRes.levelCompleted) {
               levelCompleted = true;
-            } else if (state.currentLevel === 1) {
-              // Smoothly advance to the next pattern in Level 1 after 1 second
-              state.autoNextTimer = 1.0;
+            } else {
+              // Level 2 advances faster (0.85s) than Level 1 (1.0s) for tighter pacing
+              state.autoNextTimer = state.currentLevel === 2 ? 0.85 : 1.0;
             }
           } else if (matchResult.status === "incorrect") {
             const mistakeCombo = ComboSystem.onMistake();
@@ -251,7 +251,13 @@ const RhythmGame = (() => {
           if (typeof ThreadAnimation !== "undefined") {
             ThreadAnimation.stop();
           }
-          setControlFeedback("Level 1 Complete! All 4 seam patterns mastered!");
+          const targetCount =
+            typeof ComboSystem !== "undefined"
+              ? ComboSystem.getRules(state.currentLevel).targetPatterns
+              : 4;
+          setControlFeedback(
+            `Level ${state.currentLevel} Complete! All ${targetCount} seam patterns mastered!`
+          );
           setState(GAME_STATES.WON);
           return;
         }
@@ -574,9 +580,9 @@ const RhythmGame = (() => {
     if (subtitle) {
       if (isWon) {
         subtitle.textContent =
-          state.currentLevel === 1
-            ? "You completed all 4 guided seam patterns!"
-            : "Great job completing the workshop challenge!";
+          state.currentLevel === 2
+            ? "You mastered all 5 dual-bobbin seam patterns!"
+            : "You completed all 4 guided seam patterns!";
       } else if (typeof SpoolManager !== "undefined" && SpoolManager.hasDepletedGameOver()) {
         subtitle.textContent = "Your required thread spool ran empty.";
       } else if (typeof GameTimer !== "undefined" && GameTimer.hasTimedOut()) {

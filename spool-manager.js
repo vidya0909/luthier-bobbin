@@ -21,8 +21,8 @@ const SpoolManager = (() => {
     },
     2: {
       startingQuantity: 72,
-      costPerWind: 6,      // 12 winds per spool for 6-8 step Medium patterns
-      lowThreshold: 24,
+      costPerWind: 3,      // 24 winds per spool for 5 dual-bobbin patterns (6-8 steps each)
+      lowThreshold: 21,
       spoolCount: 2
     }
   });

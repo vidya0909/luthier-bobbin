@@ -520,15 +520,34 @@ const BobbinGraphics = (() => {
       : { progress: animSnapshot ? animSnapshot.progress : 1, phase: animSnapshot ? -animSnapshot.phase : 0 };
 
     if (levelNumber === 2) {
-      // Subtle center lane divider on the workbench mat
+      // Split Left & Right winding lane highlights + center divider on workbench mat
       ctx.save();
-      ctx.strokeStyle = "rgba(247, 207, 115, 0.4)";
+      ctx.fillStyle = selectedId === 1 ? "rgba(247, 207, 115, 0.14)" : "rgba(247, 207, 115, 0.03)";
+      roundRectPath(ctx, 326, benchTopY - 12, 146, 22, 5);
+      ctx.fill();
+
+      ctx.fillStyle = selectedId === 2 ? "rgba(217, 107, 39, 0.18)" : "rgba(217, 107, 39, 0.03)";
+      roundRectPath(ctx, 488, benchTopY - 12, 146, 22, 5);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(247, 207, 115, 0.45)";
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(480, benchTopY - 13);
       ctx.lineTo(480, benchTopY + 13);
       ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Active bobbin top pointer ("SELECTED" triangle above finial)
+      const activeX = selectedId === 2 ? 575 : 385;
+      ctx.fillStyle = "#f7cf73";
+      ctx.beginPath();
+      ctx.moveTo(activeX, benchTopY - 108);
+      ctx.lineTo(activeX - 7, benchTopY - 118);
+      ctx.lineTo(activeX + 7, benchTopY - 118);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
 
       // Bobbin 1 (Left lane)

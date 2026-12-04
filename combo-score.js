@@ -31,7 +31,7 @@ const ComboSystem = (() => {
       milestoneInterval: 2,
       bonusSecondsPerMilestone: 6,
       maxTotalBonusSeconds: 20,
-      targetPatterns: null      // Level 2 full gameplay reserved for next phase
+      targetPatterns: 5         // Level 2 win goal: complete 5 dual-bobbin patterns
     }
   });
 
