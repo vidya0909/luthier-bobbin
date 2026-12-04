@@ -15,13 +15,13 @@ const LEVEL_DATA = {
     badge: "Level 1 — Easy",
     title: "Guided Workshop",
     summary:
-      "Placeholder screen for Level 1: single-bobbin winding practice (gameplay starts in Phase 4)."
+      "Acoustic workshop bench ready for single-bobbin winding (gameplay mechanics coming in the next phase)."
   },
   2: {
     badge: "Level 2 — Medium",
     title: "Dual Bobbin Challenge",
     summary:
-      "Placeholder screen for Level 2: dual-bobbin split workshop lanes (gameplay starts in Phase 4)."
+      "Acoustic workshop bench ready for dual-bobbin split lanes (gameplay mechanics coming in the next phase)."
   }
 };
 
