@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rhythm — Login</title>
+  <link rel="stylesheet" href="auth.css" />
+</head>
+<body>
+  <main class="auth-container">
+    <section class="auth-card" aria-labelledby="loginHeading">
+      <!-- Rhythm Game Logo & Title -->
+      <header class="brand-header">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="42" height="42" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="27" stroke="#E6B34B" stroke-width="2.5" />
+            <circle cx="32" cy="32" r="21" stroke="#D96B27" stroke-width="1.5" stroke-dasharray="4 3" />
+            <line x1="12" y1="24" x2="52" y2="24" stroke="#CBB49B" stroke-width="1" opacity="0.55" />
+            <line x1="10" y1="32" x2="54" y2="32" stroke="#CBB49B" stroke-width="1" opacity="0.55" />
+            <line x1="12" y1="40" x2="52" y2="40" stroke="#CBB49B" stroke-width="1" opacity="0.55" />
+            <path d="M35 16V40.5C35 43.81 31.87 46.5 28 46.5C24.13 46.5 21 43.81 21 40.5C21 37.19 24.13 34.5 28 34.5C29.47 34.5 30.84 34.89 31.97 35.56V21.5L45 18V24.5L35 27.2" fill="#F7CF73" />
+          </svg>
+        </div>
+        <h1 class="brand-title">Rhythm</h1>
+        <p class="brand-subtitle">Acoustic Workshop Puzzle Game</p>
+      </header>
+
+      <h2 id="loginHeading" class="form-heading">Welcome Back</h2>
+
+      <!-- Form-level feedback banner (errors or backend connection status) -->
+      <div id="formMessage" class="form-message" role="alert" aria-live="polite"></div>
+
+      <form id="loginForm" class="auth-form" novalidate>
+        <div class="form-group">
+          <label for="loginIdentifier">Username or Email</label>
+          <input
+            type="text"
+            id="loginIdentifier"
+            name="identifier"
+            class="form-input"
+            placeholder="Enter your username or email"
+            autocomplete="username"
+            required
+          />
+          <span id="loginIdentifierError" class="field-error"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <div class="input-wrapper">
+            <input
+              type="password"
+              id="loginPassword"
+              name="password"
+              class="form-input has-toggle"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              class="toggle-password-btn"
+              data-target="loginPassword"
+              aria-label="Show password"
+              aria-pressed="false"
+            >
+              Show
+            </button>
+          </div>
+          <span id="loginPasswordError" class="field-error"></span>
+        </div>
+
+        <button type="submit" id="loginSubmitBtn" class="btn-primary">
+          Log In
+        </button>
+      </form>
+
+      <footer class="auth-footer">
+        New to the workshop?
+        <a href="register.html" class="auth-link">Create an account</a>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Authentication logic is kept separate from game canvas logic (script.js) -->
+  <script src="auth-service.js"></script>
+  <script src="auth.js"></script>
+</body>
+</html>
