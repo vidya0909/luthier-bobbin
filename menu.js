@@ -15,13 +15,13 @@ const LEVEL_DATA = {
     badge: "Level 1 — Easy",
     title: "Guided Workshop",
     summary:
-      "Acoustic workshop bench ready for single-bobbin winding (gameplay mechanics coming in the next phase)."
+      "Level 1 Canvas active — press P or use the state buttons to preview Playing, Paused, Won, and Game Over."
   },
   2: {
     badge: "Level 2 — Medium",
     title: "Dual Bobbin Challenge",
     summary:
-      "Acoustic workshop bench ready for dual-bobbin split lanes (gameplay mechanics coming in the next phase)."
+      "Level 2 Canvas active — press P or use the state buttons to preview Playing, Paused, Won, and Game Over."
   }
 };
 
@@ -56,6 +56,11 @@ function showScreen(targetId) {
   requestAnimationFrame(() => {
     targetScreen.classList.add("is-active");
   });
+
+  // Stop the Canvas animation loop when navigating away from the game screen
+  if (targetId !== "gamePlaceholderScreen" && window.RhythmGame) {
+    window.RhythmGame.returnToMenu();
+  }
 }
 
 /**
@@ -252,6 +257,15 @@ function initWorkshopNavigation() {
       event.stopPropagation();
       const levelNum = Number(button.getAttribute("data-level"));
       openLevelPlaceholder(levelNum);
+    });
+  });
+
+  // Connect Phase 5 Canvas game state preview buttons (Playing, Pause, Won, Game Over)
+  document.querySelectorAll("[data-state-btn]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (!ensureAuthenticated() || !window.RhythmGame) return;
+      const targetState = button.getAttribute("data-state-btn");
+      window.RhythmGame.setState(targetState);
     });
   });
 

@@ -301,10 +301,19 @@
           <span id="placeholderLevelBadge" class="level-tag">Level 1</span>
           <h2 id="placeholderLevelTitle" class="screen-title">Guided Workshop</h2>
           <p id="placeholderLevelSummary" class="screen-subtitle">
-            Placeholder screen — gameplay mechanics will be built in Phase 4.
+            Acoustic workshop bench ready for Phase 5 Canvas rendering.
           </p>
         </div>
-        <span class="demo-badge">Placeholder View</span>
+
+        <div class="state-controls" aria-label="Canvas State Controls">
+          <span id="canvasStateBadge" class="demo-badge">State: PLAYING</span>
+          <div class="state-btn-group">
+            <button type="button" class="state-pill-btn" data-state-btn="playing">Playing</button>
+            <button type="button" class="state-pill-btn" data-state-btn="paused">Pause</button>
+            <button type="button" class="state-pill-btn" data-state-btn="won">Won</button>
+            <button type="button" class="state-pill-btn" data-state-btn="gameOver">Game Over</button>
+          </div>
+        </div>
       </header>
 
       <!-- The HTML5 Canvas displaying the 2D Acoustic Workshop Environment -->

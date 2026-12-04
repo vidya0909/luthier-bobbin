@@ -508,9 +508,45 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.65rem;
+  align-items: center;
+  gap: 0.75rem;
   margin-bottom: 0.75rem;
+}
+
+.state-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.45rem;
+}
+
+.state-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.state-pill-btn {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-cream);
+  background-color: rgba(26, 16, 10, 0.72);
+  border: 1px solid var(--wood-border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.state-pill-btn:hover {
+  border-color: var(--accent-gold);
+  background-color: rgba(89, 56, 36, 0.85);
+}
+
+.state-pill-btn.is-active-state {
+  color: #1f1108;
+  background: linear-gradient(135deg, var(--accent-orange) 0%, var(--accent-gold) 100%);
+  border-color: var(--accent-gold-bright);
 }
 
 .canvas-frame {
@@ -553,6 +589,10 @@ kbd {
 @media (max-width: 680px) {
   .levels-grid {
     grid-template-columns: 1fr;
+  }
+
+  .state-controls {
+    align-items: flex-start;
   }
 
   .screen-actions .btn-workshop {
