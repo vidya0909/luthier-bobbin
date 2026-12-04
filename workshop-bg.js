@@ -205,47 +205,8 @@ const WorkshopEnvironment = (() => {
   }
 
   /**
-   * Draws a single colorful thread spool on a shelf.
-   */
-  function drawThreadSpool(ctx, x, bottomY, width, height, threadColor, highlightColor) {
-    const capH = 5;
-    const coreX = x + 3;
-    const coreW = width - 6;
-    const coreY = bottomY - height + capH;
-    const coreH = height - capH * 2;
-
-    // Subtle shadow behind spool
-    ctx.fillStyle = "rgba(10, 5, 2, 0.35)";
-    ctx.fillRect(x + 3, bottomY - height + 2, width, height);
-
-    // Wound thread body
-    const threadGrad = ctx.createLinearGradient(coreX, coreY, coreX + coreW, coreY);
-    threadGrad.addColorStop(0, threadColor);
-    threadGrad.addColorStop(0.45, highlightColor);
-    threadGrad.addColorStop(1, threadColor);
-    ctx.fillStyle = threadGrad;
-    ctx.fillRect(coreX, coreY, coreW, coreH);
-
-    // Horizontal thread strand ridges
-    ctx.strokeStyle = "rgba(255, 245, 225, 0.25)";
-    ctx.lineWidth = 1;
-    for (let ry = coreY + 4; ry < coreY + coreH - 2; ry += 4) {
-      ctx.beginPath();
-      ctx.moveTo(coreX, ry);
-      ctx.lineTo(coreX + coreW, ry);
-      ctx.stroke();
-    }
-
-    // Wooden top and bottom spool flanges
-    ctx.fillStyle = "#c9923d";
-    roundRectPath(ctx, x, bottomY - height, width, capH, 2);
-    ctx.fill();
-    roundRectPath(ctx, x, bottomY - capH, width, capH, 2);
-    ctx.fill();
-  }
-
-  /**
-   * Draws a wooden wall shelf with brackets and a row of thread spools.
+   * Draws a wooden wall shelf with brackets and a row of thread spools
+   * using BobbinGraphics.drawMultiColorSpool().
    */
   function drawWallShelf(ctx, x, y, width, spools) {
     // Drop shadow under shelf
@@ -269,18 +230,19 @@ const WorkshopEnvironment = (() => {
     ctx.fillStyle = "rgba(247, 207, 115, 0.28)";
     ctx.fillRect(x + 2, y, width - 4, 2);
 
-    // Place spools along the shelf
+    // Place spools along the shelf via reusable BobbinGraphics
     let cursorX = x + 12;
     spools.forEach((spool) => {
-      drawThreadSpool(
-        ctx,
-        cursorX,
-        y,
-        spool.w || 22,
-        spool.h || 34,
-        spool.color,
-        spool.highlight
-      );
+      if (typeof BobbinGraphics !== "undefined") {
+        BobbinGraphics.drawMultiColorSpool(ctx, {
+          x: cursorX,
+          bottomY: y,
+          width: spool.w || 22,
+          height: spool.h || 34,
+          colors: spool.colors || [spool.color, spool.highlight],
+          showTail: Boolean(spool.showTail)
+        });
+      }
       cursorX += (spool.w || 22) + 8;
     });
   }
@@ -380,60 +342,9 @@ const WorkshopEnvironment = (() => {
   }
 
   /**
-   * Draws an empty wooden & brass spool holder stand on the workbench.
+   * Draws the central wooden workbench, legs, decorations, and level-specific bobbins.
    */
-  function drawEmptySpoolStand(ctx, centerX, benchTopY, label) {
-    // Cast shadow on workbench
-    ctx.fillStyle = "rgba(15, 8, 4, 0.45)";
-    ctx.beginPath();
-    ctx.ellipse(centerX + 4, benchTopY + 3, 36, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Brass base plate
-    const baseGrad = ctx.createLinearGradient(centerX - 32, benchTopY - 8, centerX + 32, benchTopY);
-    baseGrad.addColorStop(0, "#9e6b24");
-    baseGrad.addColorStop(0.5, PALETTE.brassBright);
-    baseGrad.addColorStop(1, "#8c5c1c");
-    ctx.fillStyle = baseGrad;
-    roundRectPath(ctx, centerX - 32, benchTopY - 8, 64, 10, 4);
-    ctx.fill();
-
-    // Vertical wooden bobbin spindle (empty, ready for Phase 5 bobbins)
-    const spindleGrad = ctx.createLinearGradient(centerX - 6, benchTopY - 72, centerX + 6, benchTopY - 8);
-    spindleGrad.addColorStop(0, "#9a6037");
-    spindleGrad.addColorStop(0.5, "#c5844e");
-    spindleGrad.addColorStop(1, "#6f3f1f");
-    ctx.fillStyle = spindleGrad;
-    roundRectPath(ctx, centerX - 6, benchTopY - 72, 12, 64, 4);
-    ctx.fill();
-
-    // Brass finial knob on top of spindle
-    ctx.fillStyle = PALETTE.brassBright;
-    ctx.beginPath();
-    ctx.arc(centerX, benchTopY - 75, 7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Subtle glowing ring marking the empty spool slot
-    ctx.strokeStyle = "rgba(247, 207, 115, 0.35)";
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.ellipse(centerX, benchTopY - 40, 24, 9, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    if (label) {
-      ctx.fillStyle = "rgba(253, 243, 231, 0.55)";
-      ctx.font = "600 11px 'Segoe UI', sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(label, centerX, benchTopY + 20);
-    }
-  }
-
-  /**
-   * Draws the central wooden workbench, legs, and level-appropriate empty spool stands.
-   */
-  function drawWorkbench(ctx, levelNumber) {
+  function drawWorkbench(ctx, levelNumber, animSnapshot = null) {
     const benchX = 215;
     const benchW = 530;
     const topY = 342;
@@ -488,7 +399,7 @@ const WorkshopEnvironment = (() => {
     ctx.fillStyle = "rgba(230, 179, 75, 0.16)";
     ctx.strokeStyle = "rgba(230, 179, 75, 0.5)";
     ctx.lineWidth = 1;
-    roundRectPath(ctx, 370, topY + 24, 220, 18, 4);
+    roundRectPath(ctx, 355, topY + 24, 250, 18, 4);
     ctx.fill();
     ctx.stroke();
 
@@ -497,26 +408,14 @@ const WorkshopEnvironment = (() => {
     ctx.textAlign = "center";
     const plaqueText =
       levelNumber === 2
-        ? "LEVEL 2  •  DUAL BOBBIN BENCH"
-        : "LEVEL 1  •  GUIDED WORKSHOP BENCH";
+        ? "LEVEL 2  •  DUAL BOBBINS (2)"
+        : "LEVEL 1  •  GUIDED WORKSHOP (1 BOBBIN)";
     ctx.fillText(plaqueText, 480, topY + 37);
 
-    // Empty spool stands mounted on the workbench
-    if (levelNumber === 2) {
-      // Subtle center lane divider on tabletop
-      ctx.strokeStyle = "rgba(247, 207, 115, 0.3)";
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(480, topY - 14);
-      ctx.lineTo(480, topY + 18);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      drawEmptySpoolStand(ctx, 360, topY + 2, "SPOOL HOLDER 1");
-      drawEmptySpoolStand(ctx, 600, topY + 2, "SPOOL HOLDER 2");
-    } else {
-      drawEmptySpoolStand(ctx, 480, topY + 2, "BOBBIN HOLDER");
+    // Draw workbench decorations, stands, and bobbins via BobbinGraphics
+    if (typeof BobbinGraphics !== "undefined") {
+      BobbinGraphics.drawWorkbenchDecorations(ctx, benchX, benchW, topY, animSnapshot);
+      BobbinGraphics.drawLevelBobbins(ctx, levelNumber, topY + 2, animSnapshot);
     }
   }
 
@@ -559,7 +458,7 @@ const WorkshopEnvironment = (() => {
   /**
    * Main render function for the Phase 4 workshop background.
    */
-  function draw(ctx, width, height, levelNumber = 1) {
+  function draw(ctx, width, height, levelNumber = 1, animSnapshot = null) {
     // 1. Wooden workshop back wall
     drawWoodPlanks(ctx, {
       x: 0,
@@ -593,36 +492,36 @@ const WorkshopEnvironment = (() => {
     drawHangingLamp(ctx, 250, 72, 34);
     drawHangingLamp(ctx, 710, 72, 34);
 
-    // 5. Left shelves & colorful thread spools
+    // 5. Left shelves & multi-color thread spools
     drawWallShelf(ctx, 28, 178, 162, [
-      { color: "#d96b27", highlight: "#f49756", h: 36 },
-      { color: "#c9923d", highlight: "#f7cf73", h: 30 },
-      { color: "#b84a39", highlight: "#e27a68", h: 38 },
-      { color: "#c4ad8b", highlight: "#f3e6d0", h: 28 },
-      { color: "#5e7d5a", highlight: "#8fb38a", h: 34 }
+      { colors: ["#d96b27", "#f49756"], h: 36 },
+      { colors: ["#c9923d", "#f7cf73"], h: 30 },
+      { colors: ["#b84a39", "#e6b34b", "#d96b27"], h: 38 },
+      { colors: ["#c4ad8b", "#f3e6d0"], h: 28 },
+      { colors: ["#5e7d5a", "#8fb38a"], h: 34, showTail: true }
     ]);
 
     drawWallShelf(ctx, 28, 272, 162, [
-      { color: "#c4ad8b", highlight: "#f3e6d0", h: 34 },
-      { color: "#d96b27", highlight: "#f49756", h: 32 },
-      { color: "#688596", highlight: "#99b9cc", h: 36 },
-      { color: "#c9923d", highlight: "#f7cf73", h: 29 }
+      { colors: ["#c4ad8b", "#f3e6d0"], h: 34 },
+      { colors: ["#d96b27", "#f49756"], h: 32 },
+      { colors: ["#688596", "#c9923d", "#b84a39"], h: 36 },
+      { colors: ["#c9923d", "#f7cf73"], h: 29 }
     ]);
 
-    // 6. Right shelves & colorful thread spools
+    // 6. Right shelves & multi-color thread spools
     drawWallShelf(ctx, 770, 178, 162, [
-      { color: "#5e7d5a", highlight: "#8fb38a", h: 32 },
-      { color: "#c9923d", highlight: "#f7cf73", h: 38 },
-      { color: "#d96b27", highlight: "#f49756", h: 30 },
-      { color: "#c4ad8b", highlight: "#f3e6d0", h: 36 },
-      { color: "#b84a39", highlight: "#e27a68", h: 33 }
+      { colors: ["#5e7d5a", "#8fb38a"], h: 32 },
+      { colors: ["#c9923d", "#f7cf73"], h: 38 },
+      { colors: ["#d96b27", "#e6b34b", "#5e7d5a"], h: 30 },
+      { colors: ["#c4ad8b", "#f3e6d0"], h: 36 },
+      { colors: ["#b84a39", "#e27a68"], h: 33, showTail: true }
     ]);
 
     drawWallShelf(ctx, 770, 272, 162, [
-      { color: "#c9923d", highlight: "#f7cf73", h: 35 },
-      { color: "#b84a39", highlight: "#e27a68", h: 29 },
-      { color: "#d96b27", highlight: "#f49756", h: 37 },
-      { color: "#688596", highlight: "#99b9cc", h: 31 }
+      { colors: ["#c9923d", "#f7cf73"], h: 35 },
+      { colors: ["#b84a39", "#e27a68"], h: 29 },
+      { colors: ["#d96b27", "#f49756"], h: 37 },
+      { colors: ["#688596", "#99b9cc"], h: 31 }
     ]);
 
     // 7. Hanging threads & workshop tools on left and right sides
@@ -634,8 +533,8 @@ const WorkshopEnvironment = (() => {
     ]);
     drawWorkshopTools(ctx);
 
-    // 8. Central wooden workbench + empty bobbin stands (clear center play space above!)
-    drawWorkbench(ctx, levelNumber);
+    // 8. Central wooden workbench + bobbin stands + bobbins
+    drawWorkbench(ctx, levelNumber, animSnapshot);
 
     // 9. Cozy magical motes & subtle framing shadow
     drawMagicalAtmosphere(ctx, width, height);

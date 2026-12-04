@@ -321,6 +321,25 @@
         <canvas id="gameCanvas" width="960" height="540"></canvas>
       </div>
 
+      <!-- Phase 7: Thread-Winding Test Animation Controls -->
+      <div class="anim-controls-bar" aria-label="Thread Winding Animation Controls">
+        <div class="anim-btn-group">
+          <button type="button" id="animStartBtn" class="state-pill-btn">Start</button>
+          <button type="button" id="animStopBtn" class="state-pill-btn">Stop</button>
+          <button type="button" id="animResetBtn" class="state-pill-btn">Reset</button>
+          <span id="animStatusBadge" class="demo-badge">Winding: Active (0%)</span>
+        </div>
+
+        <div class="color-swatch-group" aria-label="Thread Colors">
+          <span class="swatch-label">Thread:</span>
+          <button type="button" class="color-swatch is-selected-color" data-thread-color="orange" title="Burnt Orange" aria-label="Burnt Orange thread"></button>
+          <button type="button" class="color-swatch" data-thread-color="gold" title="Golden Amber" aria-label="Golden Amber thread"></button>
+          <button type="button" class="color-swatch" data-thread-color="crimson" title="Crimson Rose" aria-label="Crimson Rose thread"></button>
+          <button type="button" class="color-swatch" data-thread-color="sage" title="Workshop Sage" aria-label="Workshop Sage thread"></button>
+          <button type="button" class="color-swatch" data-thread-color="cream" title="Ivory Cream" aria-label="Ivory Cream thread"></button>
+        </div>
+      </div>
+
       <div class="screen-actions screen-actions-split">
         <button type="button" id="backToLevelsBtn" class="btn-workshop btn-secondary">
           Back to Level Selection
@@ -332,8 +351,10 @@
     </section>
   </main>
 
-  <!-- 2D Workshop environment renderer and canvas controller -->
+  <!-- 2D Bobbin/Spool graphics, Workshop environment, Thread animation, and Canvas engine -->
+  <script src="bobbin-graphics.js"></script>
   <script src="workshop-bg.js"></script>
+  <script src="thread-anim.js"></script>
   <script src="script.js"></script>
   <!-- Main menu, screen navigation, and interactive settings -->
   <script src="menu.js"></script>

@@ -1,15 +1,17 @@
 /**
  * script.js
  * ---------
- * Phase 5: HTML5 Canvas Initialization, Responsive Resizing, Game Loop, and State System.
+ * Phase 5–7: HTML5 Canvas Initialization, Responsive Resizing, Idle-Aware Game Loop,
+ * Game State System, and Thread-Winding Animation Integration.
  *
  * Responsibilities:
  * - Initialize and configure #gameCanvas with HiDPI (devicePixelRatio) scaling.
- * - Manage the requestAnimationFrame loop with separated update(dt) and draw() steps.
+ * - Manage the requestAnimationFrame loop (runs only while actively animating to save CPU).
+ * - Separate update(dt) and draw() steps cleanly.
  * - Track basic game states: "menu", "playing", "paused", "won", and "gameOver".
- * - Render the Acoustic Workshop Environment (WorkshopEnvironment) and state overlays.
+ * - Coordinate WorkshopEnvironment, BobbinGraphics, and ThreadAnimation.
  *
- * Actual gameplay mechanics (winding, combos, timers, tension, audio) belong to future phases.
+ * No pattern matching, scoring, or timer mechanics are implemented yet.
  */
 
 const RhythmGame = (() => {
@@ -41,6 +43,28 @@ const RhythmGame = (() => {
   };
 
   /**
+   * Returns true only when continuous animation frames are actually needed.
+   * Stops the loop automatically when stopped, paused, ended, or tab-hidden to avoid CPU waste.
+   */
+  function shouldRunLoop() {
+    const animActive = typeof ThreadAnimation !== "undefined" && ThreadAnimation.isRunning();
+    const tabVisible = typeof document === "undefined" || !document.hidden;
+    return state.gameState === GAME_STATES.PLAYING && animActive && tabVisible;
+  }
+
+  /**
+   * Starts or stops the requestAnimationFrame loop based on current activity.
+   */
+  function syncLoopActivity() {
+    if (shouldRunLoop()) {
+      startLoop();
+    } else {
+      stopLoop();
+      draw();
+    }
+  }
+
+  /**
    * Resizes the canvas backing buffer to match its responsive CSS size and DPR.
    * Drawing coordinates stay fixed at 960 x 540 via ctx.setTransform().
    */
@@ -59,14 +83,12 @@ const RhythmGame = (() => {
       state.canvas.height = LOGICAL_HEIGHT * dpr;
     }
 
-    // Re-render immediately after resizing if the loop is stopped
-    if (state.rafId === null) {
-      draw();
-    }
+    // Re-render immediately after resizing so changing canvas dimensions never flashes blank
+    draw();
   }
 
   /**
-   * Initializes the Canvas element, 2D context, resize listener, and state buttons.
+   * Initializes the Canvas element, 2D context, and resize/visibility listeners.
    */
   function initCanvas() {
     if (state.isInitialized) return Boolean(state.canvas && state.ctx);
@@ -80,6 +102,7 @@ const RhythmGame = (() => {
 
     window.addEventListener("resize", resizeCanvas);
     window.addEventListener("keydown", handleStateShortcuts);
+    document.addEventListener("visibilitychange", syncLoopActivity);
     resizeCanvas();
     state.isInitialized = true;
     return true;
@@ -102,7 +125,7 @@ const RhythmGame = (() => {
   }
 
   /**
-   * Updates the active game state and syncs the UI state badge & buttons.
+   * Updates the active game state and syncs the UI state badge & loop activity.
    */
   function setState(nextState) {
     if (!VALID_STATES.has(nextState)) return;
@@ -110,10 +133,7 @@ const RhythmGame = (() => {
     state.gameState = nextState;
     state.elapsedInState = 0;
     syncStateUI();
-
-    if (state.rafId === null) {
-      draw();
-    }
+    syncLoopActivity();
   }
 
   /**
@@ -124,7 +144,7 @@ const RhythmGame = (() => {
   }
 
   /**
-   * Syncs the optional HTML state badge and preview buttons in index.html.
+   * Syncs the HTML state badge, animation controls, and active color swatch.
    */
   function syncStateUI() {
     const badgeEl = document.getElementById("canvasStateBadge");
@@ -143,18 +163,100 @@ const RhythmGame = (() => {
       const btnState = button.getAttribute("data-state-btn");
       button.classList.toggle("is-active-state", btnState === state.gameState);
     });
+
+    if (typeof ThreadAnimation !== "undefined") {
+      const anim = ThreadAnimation.getSnapshot();
+      const animBadge = document.getElementById("animStatusBadge");
+      const startBtn = document.getElementById("animStartBtn");
+      const stopBtn = document.getElementById("animStopBtn");
+
+      if (animBadge) {
+        const pct = Math.round(anim.progress * 100);
+        if (state.gameState !== GAME_STATES.PLAYING && anim.running) {
+          animBadge.textContent = `Winding: Paused (${pct}%)`;
+        } else {
+          animBadge.textContent = anim.running
+            ? `Winding: Active (${pct}%)`
+            : `Winding: Stopped (${pct}%)`;
+        }
+      }
+
+      if (startBtn) startBtn.disabled = anim.running && state.gameState === GAME_STATES.PLAYING;
+      if (stopBtn) stopBtn.disabled = !anim.running;
+
+      document.querySelectorAll("[data-thread-color]").forEach((swatch) => {
+        swatch.classList.toggle(
+          "is-selected-color",
+          swatch.getAttribute("data-thread-color") === anim.colorKey
+        );
+      });
+    }
+  }
+
+  /**
+   * Starts the thread-winding test animation and ensures PLAYING state.
+   */
+  function startAnimation() {
+    if (typeof ThreadAnimation !== "undefined") {
+      ThreadAnimation.start();
+    }
+    if (state.gameState !== GAME_STATES.PLAYING) {
+      state.gameState = GAME_STATES.PLAYING;
+    }
+    syncStateUI();
+    syncLoopActivity();
+  }
+
+  /**
+   * Stops the thread-winding animation and halts RAF to keep CPU at idle.
+   */
+  function stopAnimation() {
+    if (typeof ThreadAnimation !== "undefined") {
+      ThreadAnimation.stop();
+    }
+    syncStateUI();
+    syncLoopActivity();
+  }
+
+  /**
+   * Resets thread winding back to 0% and stops the animation cleanly.
+   */
+  function resetAnimation() {
+    if (typeof ThreadAnimation !== "undefined") {
+      ThreadAnimation.reset();
+    }
+    if (state.gameState !== GAME_STATES.PLAYING) {
+      state.gameState = GAME_STATES.PLAYING;
+    }
+    syncStateUI();
+    syncLoopActivity();
+  }
+
+  /**
+   * Changes the active thread color and immediately re-renders.
+   */
+  function setThreadColor(colorKey) {
+    if (typeof ThreadAnimation !== "undefined") {
+      ThreadAnimation.setColor(colorKey);
+    }
+    syncStateUI();
+    draw();
   }
 
   /**
    * UPDATE STEP (separated from draw):
-   * Advances state timing only. No gameplay mechanics are implemented in Phase 5.
+   * Advances state timing and thread-winding animation when PLAYING.
    */
   function update(deltaTime) {
-    if (state.gameState === GAME_STATES.PAUSED) {
+    if (state.gameState !== GAME_STATES.PLAYING) {
       return;
     }
 
     state.elapsedInState += deltaTime;
+
+    if (typeof ThreadAnimation !== "undefined") {
+      ThreadAnimation.update(deltaTime);
+    }
   }
 
   /**
@@ -164,11 +266,9 @@ const RhythmGame = (() => {
     const { ctx } = state;
 
     ctx.save();
-    // Dim the workshop background slightly
     ctx.fillStyle = tintColor;
     ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
 
-    // Wooden card panel in center
     const cardW = 460;
     const cardH = 156;
     const cardX = (LOGICAL_WIDTH - cardW) / 2;
@@ -200,17 +300,15 @@ const RhythmGame = (() => {
 
   /**
    * DRAW STEP (separated from update):
-   * Clears the canvas, scales to logical 960x540 space, draws the workshop, and renders state UI.
+   * Scales to logical 960x540 space, draws workshop + bobbins + animated thread, and overlays.
    */
   function draw() {
     const { canvas, ctx } = state;
     if (!canvas || !ctx) return;
 
-    // Reset transform and clear the full backing buffer
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Scale logical 960x540 coordinates to the responsive backing buffer
     ctx.setTransform(
       canvas.width / LOGICAL_WIDTH,
       0,
@@ -220,38 +318,51 @@ const RhythmGame = (() => {
       0
     );
 
-    // 1. Render the Phase 4 Acoustic Workshop Environment
+    const animSnapshot =
+      typeof ThreadAnimation !== "undefined" ? ThreadAnimation.getSnapshot() : null;
+
+    // 1. Render the Acoustic Workshop Environment + Bobbins & Spools
     if (typeof WorkshopEnvironment !== "undefined") {
-      WorkshopEnvironment.draw(ctx, LOGICAL_WIDTH, LOGICAL_HEIGHT, state.currentLevel);
+      WorkshopEnvironment.draw(
+        ctx,
+        LOGICAL_WIDTH,
+        LOGICAL_HEIGHT,
+        state.currentLevel,
+        animSnapshot
+      );
     } else {
       ctx.fillStyle = "#24160e";
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
-    // 2. Render level heading cleanly above the central workbench
+    // 2. Render connected supply thread & wrapping animation on top of the bobbins
+    if (typeof ThreadAnimation !== "undefined") {
+      ThreadAnimation.draw(ctx, state.currentLevel, 344);
+    }
+
+    // 3. Render level heading cleanly above the central workbench
     const levelLabel = state.levelInfo.title
       ? `Level ${state.currentLevel}: ${state.levelInfo.title}`
       : `Level ${state.currentLevel}`;
 
     ctx.save();
-    ctx.fillStyle = "rgba(253, 243, 231, 0.78)";
+    ctx.fillStyle = "rgba(253, 243, 231, 0.82)";
     ctx.font = "600 18px Georgia, serif";
     ctx.textAlign = "center";
     ctx.fillText(levelLabel, LOGICAL_WIDTH / 2, 146);
     ctx.restore();
 
-    // 3. Render state-specific visual presentation
+    // 4. Render state-specific visual presentation
     switch (state.gameState) {
       case GAME_STATES.PLAYING: {
         ctx.save();
-        ctx.fillStyle = "rgba(230, 179, 75, 0.85)";
+        ctx.fillStyle = "rgba(230, 179, 75, 0.88)";
         ctx.font = "600 13px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(
-          "Canvas Loop Active (PLAYING) — Press P to Pause",
-          LOGICAL_WIDTH / 2,
-          170
-        );
+        const subText = animSnapshot && animSnapshot.running
+          ? "Thread Winding Animation Active — Use Start / Stop / Reset below"
+          : "Thread Winding Paused/Stopped — Click Start to animate";
+        ctx.fillText(subText, LOGICAL_WIDTH / 2, 170);
         ctx.restore();
         break;
       }
@@ -299,18 +410,35 @@ const RhythmGame = (() => {
    * Main requestAnimationFrame loop coordinating update() and draw().
    */
   function gameLoop(timestamp) {
+    if (!shouldRunLoop()) {
+      state.rafId = null;
+      return;
+    }
+
     if (!state.lastTimestamp) {
       state.lastTimestamp = timestamp;
     }
 
-    // Clamp deltaTime to avoid large jumps when switching browser tabs
     const deltaTime = Math.min((timestamp - state.lastTimestamp) / 1000, 0.1);
     state.lastTimestamp = timestamp;
 
     update(deltaTime);
+    syncWindingReadout();
     draw();
 
     state.rafId = requestAnimationFrame(gameLoop);
+  }
+
+  /**
+   * Updates only the lightweight winding percentage text during animation frames.
+   */
+  function syncWindingReadout() {
+    if (typeof ThreadAnimation === "undefined") return;
+    const animBadge = document.getElementById("animStatusBadge");
+    if (!animBadge) return;
+
+    const anim = ThreadAnimation.getSnapshot();
+    animBadge.textContent = `Winding: Active (${Math.round(anim.progress * 100)}%)`;
   }
 
   /**
@@ -325,7 +453,7 @@ const RhythmGame = (() => {
   }
 
   /**
-   * Stops the animation loop cleanly when leaving the Canvas screen.
+   * Stops the animation loop cleanly to avoid idle CPU usage.
    */
   function stopLoop() {
     if (state.rafId !== null) {
@@ -336,22 +464,32 @@ const RhythmGame = (() => {
   }
 
   /**
-   * Configures the selected level, enters PLAYING state, resizes, and runs the loop.
+   * Configures the selected level, starts the test winding animation, and renders.
    */
   function startLevel(levelNumber = 1, levelInfo = {}) {
     if (!initCanvas()) return;
 
     state.currentLevel = levelNumber;
     state.levelInfo = levelInfo;
-    setState(GAME_STATES.PLAYING);
+    state.gameState = GAME_STATES.PLAYING;
+
+    if (typeof ThreadAnimation !== "undefined") {
+      ThreadAnimation.reset();
+      ThreadAnimation.start();
+    }
+
     resizeCanvas();
-    startLoop();
+    syncStateUI();
+    syncLoopActivity();
   }
 
   /**
-   * Returns to MENU state and stops the canvas loop.
+   * Returns to MENU state and stops both the thread animation and RAF loop.
    */
   function returnToMenu() {
+    if (typeof ThreadAnimation !== "undefined") {
+      ThreadAnimation.stop();
+    }
     stopLoop();
     setState(GAME_STATES.MENU);
   }
@@ -364,6 +502,10 @@ const RhythmGame = (() => {
     returnToMenu,
     startLoop,
     stopLoop,
+    startAnimation,
+    stopAnimation,
+    resetAnimation,
+    setThreadColor,
     setState,
     getState,
     update,
@@ -371,7 +513,6 @@ const RhythmGame = (() => {
   };
 })();
 
-// Expose for menu.js and initialize Canvas on load
 window.RhythmGame = RhythmGame;
 window.renderGamePlaceholder = (levelNumber, levelInfo) =>
   RhythmGame.startLevel(levelNumber, levelInfo);

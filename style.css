@@ -559,7 +559,7 @@ kbd {
 #gameCanvas {
   display: block;
   /* Keeps a crisp 16:9 aspect ratio inside a single viewport without scrolling or stretching */
-  width: min(100%, max(260px, calc((100vh - 220px) * 16 / 9)));
+  width: min(100%, max(260px, calc((100vh - 265px) * 16 / 9)));
   max-width: 960px;
   height: auto;
   aspect-ratio: 16 / 9;
@@ -568,6 +568,64 @@ kbd {
   border-radius: 12px;
   box-shadow: 0 16px 34px rgba(0, 0, 0, 0.5);
 }
+
+/* Phase 7: Thread-Winding Animation Controls Bar */
+.anim-controls-bar {
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+  background-color: rgba(26, 16, 10, 0.7);
+  border: 1px solid var(--wood-border);
+  border-radius: 12px;
+}
+
+.anim-btn-group,
+.color-swatch-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.state-pill-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.swatch-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.color-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(253, 243, 231, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.color-swatch:hover {
+  transform: scale(1.12);
+}
+
+.color-swatch.is-selected-color {
+  border-color: var(--accent-gold-bright);
+  box-shadow: 0 0 0 2px rgba(247, 207, 115, 0.45);
+  transform: scale(1.1);
+}
+
+.color-swatch[data-thread-color="orange"] { background-color: #d96b27; }
+.color-swatch[data-thread-color="gold"] { background-color: #c88a2b; }
+.color-swatch[data-thread-color="crimson"] { background-color: #b84a39; }
+.color-swatch[data-thread-color="sage"] { background-color: #5e7d5a; }
+.color-swatch[data-thread-color="cream"] { background-color: #c4ad8b; }
 
 /* Shared Bottom Actions */
 .screen-actions {

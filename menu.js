@@ -15,13 +15,13 @@ const LEVEL_DATA = {
     badge: "Level 1 — Easy",
     title: "Guided Workshop",
     summary:
-      "Level 1 Canvas active — press P or use the state buttons to preview Playing, Paused, Won, and Game Over."
+      "Level 1 test animation: watch the connected thread wrap smoothly around the central wooden bobbin."
   },
   2: {
     badge: "Level 2 — Medium",
     title: "Dual Bobbin Challenge",
     summary:
-      "Level 2 Canvas active — press P or use the state buttons to preview Playing, Paused, Won, and Game Over."
+      "Level 2 test animation: watch connected threads wrap smoothly around both workshop bobbins."
   }
 };
 
@@ -266,6 +266,41 @@ function initWorkshopNavigation() {
       if (!ensureAuthenticated() || !window.RhythmGame) return;
       const targetState = button.getAttribute("data-state-btn");
       window.RhythmGame.setState(targetState);
+    });
+  });
+
+  // Connect Phase 7 Thread-Winding Animation controls (Start, Stop, Reset, Colors)
+  const animStartBtn = document.getElementById("animStartBtn");
+  const animStopBtn = document.getElementById("animStopBtn");
+  const animResetBtn = document.getElementById("animResetBtn");
+
+  if (animStartBtn) {
+    animStartBtn.addEventListener("click", () => {
+      if (ensureAuthenticated() && window.RhythmGame) {
+        window.RhythmGame.startAnimation();
+      }
+    });
+  }
+  if (animStopBtn) {
+    animStopBtn.addEventListener("click", () => {
+      if (ensureAuthenticated() && window.RhythmGame) {
+        window.RhythmGame.stopAnimation();
+      }
+    });
+  }
+  if (animResetBtn) {
+    animResetBtn.addEventListener("click", () => {
+      if (ensureAuthenticated() && window.RhythmGame) {
+        window.RhythmGame.resetAnimation();
+      }
+    });
+  }
+
+  document.querySelectorAll("[data-thread-color]").forEach((swatch) => {
+    swatch.addEventListener("click", () => {
+      if (!ensureAuthenticated() || !window.RhythmGame) return;
+      const colorKey = swatch.getAttribute("data-thread-color");
+      window.RhythmGame.setThreadColor(colorKey);
     });
   });
 
