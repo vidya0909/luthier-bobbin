@@ -160,26 +160,28 @@ const GameTimer = (() => {
 
     ctx.save();
 
-    // Left HUD Slot: Level Indicator
-    ctx.fillStyle = "rgba(42, 26, 16, 0.9)";
-    roundRectPath(ctx, 28, 13, 210, 44, 10);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(230, 179, 75, 0.45)";
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
+    // Left HUD Slot: Level Indicator (yielded to TensionSystem when active)
+    if (typeof TensionSystem === "undefined") {
+      ctx.fillStyle = "rgba(42, 26, 16, 0.9)";
+      roundRectPath(ctx, 28, 13, 210, 44, 10);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(230, 179, 75, 0.45)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
 
-    ctx.fillStyle = "#cbb49b";
-    ctx.font = "600 10px 'Segoe UI', sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("WORKSHOP BENCH", 42, 29);
+      ctx.fillStyle = "#cbb49b";
+      ctx.font = "600 10px 'Segoe UI', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("WORKSHOP BENCH", 42, 29);
 
-    ctx.fillStyle = "#f7cf73";
-    ctx.font = "bold 14px Georgia, serif";
-    ctx.fillText(
-      levelNumber === 2 ? "LEVEL 2 • MEDIUM" : "LEVEL 1 • EASY",
-      42,
-      47
-    );
+      ctx.fillStyle = "#f7cf73";
+      ctx.font = "bold 14px Georgia, serif";
+      ctx.fillText(
+        levelNumber === 2 ? "LEVEL 2 • MEDIUM" : "LEVEL 1 • EASY",
+        42,
+        47
+      );
+    }
 
     // Center HUD Slot: Countdown Timer + Progress Bar
     const timerW = 280;

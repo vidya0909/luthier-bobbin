@@ -202,7 +202,8 @@ const ThreadAnimation = (() => {
     benchTopY,
     colorSpec,
     fromRight = false,
-    isActiveRig = true
+    isActiveRig = true,
+    tensionStatus = "normal"
   }) {
     const flangeH = 11;
     const coreW = Math.round(bobbinWidth * 0.72);
@@ -216,12 +217,20 @@ const ThreadAnimation = (() => {
     const feedY = coreY + 6 + traverse * (coreH - 12);
     const feedEdgeX = fromRight ? coreX + coreW : coreX;
 
-    const tensionDip = state.running ? Math.sin(localPhase * 2.2) * 2.2 : 3.5;
+    let tensionDip = state.running ? Math.sin(localPhase * 2.2) * 2.2 : 3.5;
+    let threadStroke = colorSpec.highlight;
+    if (tensionStatus === "critical") {
+      tensionDip = 0; // Taut over-strained string
+      threadStroke = "#ff6b6b";
+    } else if (tensionStatus === "warning") {
+      tensionDip = 0.6;
+      threadStroke = "#ffae52";
+    }
 
     drawGuideEyelet(ctx, eyeletX, eyeletY, benchTopY);
 
     ctx.save();
-    ctx.strokeStyle = colorSpec.highlight;
+    ctx.strokeStyle = threadStroke;
     ctx.lineWidth = isActiveRig ? 2.3 : 1.8;
     ctx.lineCap = "round";
     ctx.beginPath();
@@ -274,8 +283,9 @@ const ThreadAnimation = (() => {
   /**
    * Renders the thread-winding animation for Level 1 or Level 2 inside the 960x540 area.
    */
-  function draw(ctx, levelNumber, benchTopY = 344) {
+  function draw(ctx, levelNumber, benchTopY = 344, tensionSnapshot = null) {
     const colorSpec = getColorSpec();
+    const tensionStatus = tensionSnapshot ? tensionSnapshot.status : "normal";
 
     if (levelNumber === 2) {
       drawAnimatedRig(ctx, {
@@ -291,7 +301,8 @@ const ThreadAnimation = (() => {
         benchTopY,
         colorSpec,
         fromRight: false,
-        isActiveRig: state.selectedBobbin === 1
+        isActiveRig: state.selectedBobbin === 1,
+        tensionStatus
       });
 
       drawAnimatedRig(ctx, {
@@ -307,7 +318,8 @@ const ThreadAnimation = (() => {
         benchTopY,
         colorSpec,
         fromRight: true,
-        isActiveRig: state.selectedBobbin === 2
+        isActiveRig: state.selectedBobbin === 2,
+        tensionStatus
       });
       return;
     }
@@ -325,7 +337,8 @@ const ThreadAnimation = (() => {
       benchTopY,
       colorSpec,
       fromRight: false,
-      isActiveRig: true
+      isActiveRig: true,
+      tensionStatus
     });
   }
 

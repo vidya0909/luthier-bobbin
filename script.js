@@ -144,6 +144,18 @@ const RhythmGame = (() => {
       return;
     }
 
+    // Prevent further winding if tension reached the critical limit
+    if (typeof TensionSystem !== "undefined" && !TensionSystem.canWind()) {
+      if (isInitialStep) {
+        setControlFeedback(
+          "CRITICAL TENSION (100%)! Winding locked — press Space or Release Tension."
+        );
+        syncStateUI();
+        syncLoopActivity();
+      }
+      return;
+    }
+
     // Prevent winding if the active spool is empty
     if (typeof SpoolManager !== "undefined" && !SpoolManager.canWind(activeId)) {
       if (isInitialStep) {
@@ -179,6 +191,20 @@ const RhythmGame = (() => {
           bobbin: activeId
         });
         message = matchResult.message;
+
+        // Update String Tension based on pattern match outcome
+        if (typeof TensionSystem !== "undefined") {
+          if (matchResult.status === "incorrect") {
+            const tSnap = TensionSystem.applyMistake();
+            if (tSnap.isCritical) {
+              message += " ⛔ CRITICAL TENSION (100%)! Winding locked — press Space or Release Tension.";
+            } else if (tSnap.isWarning) {
+              message += ` ⚠ High tension (${tSnap.tension}%)!`;
+            }
+          } else if (matchResult.status === "correct" || matchResult.status === "completed") {
+            TensionSystem.applyCorrectStep(matchResult.status === "completed");
+          }
+        }
       } else {
         const arrow = directionCode === "L" ? "Left (←)" : "Right (→)";
         message =
@@ -273,6 +299,17 @@ const RhythmGame = (() => {
     }
 
     if (state.gameState === GAME_STATES.PLAYING && typeof ThreadAnimation !== "undefined") {
+      // Recovery rule: Space releases tension when high/critical
+      if (
+        typeof TensionSystem !== "undefined" &&
+        (TensionSystem.isCritical() || TensionSystem.isWarning())
+      ) {
+        recoverTension();
+        ThreadAnimation.triggerConfirm();
+        syncLoopActivity();
+        return;
+      }
+
       if (typeof PatternMatcher !== "undefined" && PatternMatcher.isCompleted()) {
         generateNewPattern();
         ThreadAnimation.triggerConfirm();
@@ -289,6 +326,28 @@ const RhythmGame = (() => {
       );
       syncLoopActivity();
     }
+  }
+
+  /**
+   * Explicit recovery mechanism to reduce built-up string tension and unlock winding.
+   */
+  function recoverTension() {
+    if (state.gameState !== GAME_STATES.PLAYING || typeof TensionSystem === "undefined") {
+      return null;
+    }
+
+    const res = TensionSystem.recover();
+    if (res.unlockedCritical) {
+      setControlFeedback(`Tension released (${res.tension}%). Winding unlocked!`);
+    } else if (res.recovered) {
+      setControlFeedback(`String tension reduced to ${res.tension}%.`);
+    } else {
+      setControlFeedback("String tension is already 0%.");
+    }
+
+    syncStateUI();
+    syncLoopActivity();
+    return res;
   }
 
   /**
@@ -411,6 +470,12 @@ const RhythmGame = (() => {
         );
       });
     }
+
+    const releaseBtn = document.getElementById("releaseTensionBtn");
+    if (releaseBtn && typeof TensionSystem !== "undefined") {
+      releaseBtn.disabled =
+        state.gameState !== GAME_STATES.PLAYING || TensionSystem.getTension() <= 0;
+    }
   }
 
   function startAnimation() {
@@ -473,7 +538,9 @@ const RhythmGame = (() => {
         typeof PatternMatcher !== "undefined" && PatternMatcher.isCompleted();
       const emptySpool =
         typeof SpoolManager !== "undefined" && !SpoolManager.canWind(activeId);
-      if (lockedByCompletion || emptySpool) {
+      const criticalTension =
+        typeof TensionSystem !== "undefined" && !TensionSystem.canWind();
+      if (lockedByCompletion || emptySpool || criticalTension) {
         heldDir = 0;
       }
     }
@@ -483,6 +550,9 @@ const RhythmGame = (() => {
     }
     if (typeof PatternMatcher !== "undefined") {
       PatternMatcher.update(deltaTime);
+    }
+    if (typeof TensionSystem !== "undefined") {
+      TensionSystem.update(deltaTime);
     }
     if (typeof GameTimer !== "undefined") {
       const timedOut = GameTimer.update(deltaTime);
@@ -552,6 +622,8 @@ const RhythmGame = (() => {
       typeof ThreadAnimation !== "undefined" ? ThreadAnimation.getSnapshot() : null;
     const spoolSnapshot =
       typeof SpoolManager !== "undefined" ? SpoolManager.getSnapshot() : null;
+    const tensionSnapshot =
+      typeof TensionSystem !== "undefined" ? TensionSystem.getSnapshot() : null;
 
     if (typeof WorkshopEnvironment !== "undefined") {
       WorkshopEnvironment.draw(
@@ -567,6 +639,9 @@ const RhythmGame = (() => {
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
+    if (typeof TensionSystem !== "undefined") {
+      TensionSystem.drawHud(ctx, LOGICAL_WIDTH, state.currentLevel);
+    }
     if (typeof GameTimer !== "undefined") {
       GameTimer.drawHud(ctx, LOGICAL_WIDTH, state.currentLevel, state.gameState);
     }
@@ -575,19 +650,21 @@ const RhythmGame = (() => {
     }
 
     if (typeof ThreadAnimation !== "undefined") {
-      ThreadAnimation.draw(ctx, state.currentLevel, 344);
+      ThreadAnimation.draw(ctx, state.currentLevel, 344, tensionSnapshot);
     }
 
-    const levelLabel = state.levelInfo.title
-      ? `Level ${state.currentLevel}: ${state.levelInfo.title}`
-      : `Level ${state.currentLevel}`;
+    if (!tensionSnapshot || tensionSnapshot.status === "normal") {
+      const levelLabel = state.levelInfo.title
+        ? `Level ${state.currentLevel}: ${state.levelInfo.title}`
+        : `Level ${state.currentLevel}`;
 
-    ctx.save();
-    ctx.fillStyle = "rgba(253, 243, 231, 0.85)";
-    ctx.font = "600 17px Georgia, serif";
-    ctx.textAlign = "center";
-    ctx.fillText(levelLabel, LOGICAL_WIDTH / 2, 102);
-    ctx.restore();
+      ctx.save();
+      ctx.fillStyle = "rgba(253, 243, 231, 0.85)";
+      ctx.font = "600 17px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.fillText(levelLabel, LOGICAL_WIDTH / 2, 102);
+      ctx.restore();
+    }
 
     const matchSnapshot =
       typeof PatternMatcher !== "undefined" ? PatternMatcher.getSnapshot() : null;
@@ -711,6 +788,10 @@ const RhythmGame = (() => {
       SpoolManager.resetForLevel(levelNumber);
     }
 
+    if (typeof TensionSystem !== "undefined") {
+      TensionSystem.resetForLevel(levelNumber);
+    }
+
     if (typeof ThreadAnimation !== "undefined") {
       ThreadAnimation.reset();
       ThreadAnimation.selectBobbin(1, levelNumber);
@@ -792,6 +873,7 @@ const RhythmGame = (() => {
     onWindRelease,
     selectBobbin,
     confirmAction,
+    recoverTension,
     hitTestBobbin,
     handleCanvasClick,
     startLoop,

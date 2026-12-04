@@ -158,6 +158,12 @@ const InputControls = (() => {
       return;
     }
 
+    if (lower === "t") {
+      event.preventDefault();
+      window.RhythmGame.recoverTension();
+      return;
+    }
+
     if (lower === "p" || key === "Escape") {
       window.RhythmGame.togglePause();
     }
@@ -216,6 +222,7 @@ const InputControls = (() => {
     const confirmBtn = document.getElementById("confirmActionBtn");
     const restartBtn = document.getElementById("restartLevelBtn");
     const newPatternBtn = document.getElementById("newPatternBtn");
+    const releaseTensionBtn = document.getElementById("releaseTensionBtn");
 
     if (windLeftBtn) {
       windLeftBtn.addEventListener("click", () => {
@@ -240,6 +247,11 @@ const InputControls = (() => {
     if (newPatternBtn) {
       newPatternBtn.addEventListener("click", () => {
         if (window.RhythmGame) window.RhythmGame.generateNewPattern();
+      });
+    }
+    if (releaseTensionBtn) {
+      releaseTensionBtn.addEventListener("click", () => {
+        if (window.RhythmGame) window.RhythmGame.recoverTension();
       });
     }
 
