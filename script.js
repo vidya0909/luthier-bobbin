@@ -43,6 +43,8 @@ const RhythmGame = (() => {
       (ThreadAnimation.isRunning() || ThreadAnimation.hasActiveEffect());
     const matchFeedbackActive =
       typeof PatternMatcher !== "undefined" && PatternMatcher.hasActiveFeedback();
+    const milestoneActive =
+      typeof ComboSystem !== "undefined" && ComboSystem.hasActiveMilestone();
     const timerActive = typeof GameTimer !== "undefined" && GameTimer.isRunning();
     const windHeld =
       typeof InputControls !== "undefined" && InputControls.getHeldWindDirection() !== 0;
@@ -51,7 +53,7 @@ const RhythmGame = (() => {
     return (
       state.gameState === GAME_STATES.PLAYING &&
       tabVisible &&
-      (animActive || matchFeedbackActive || timerActive || windHeld)
+      (animActive || matchFeedbackActive || milestoneActive || timerActive || windHeld)
     );
   }
 
@@ -203,6 +205,29 @@ const RhythmGame = (() => {
             }
           } else if (matchResult.status === "correct" || matchResult.status === "completed") {
             TensionSystem.applyCorrectStep(matchResult.status === "completed");
+          }
+        }
+
+        // Update Combo, Score, and Balanced Bonus Time
+        if (typeof ComboSystem !== "undefined") {
+          if (matchResult.status === "completed") {
+            const comboRes = ComboSystem.onPatternCompleted(
+              state.currentLevel,
+              matchResult.total,
+              (seconds) =>
+                typeof GameTimer !== "undefined" ? GameTimer.addBonusTime(seconds) : seconds
+            );
+            message += ` +${comboRes.pointsAwarded} pts (Combo ${comboRes.currentCombo}x)`;
+            if (comboRes.bonusGranted > 0) {
+              message += ` +${comboRes.bonusGranted}s Bonus Time!`;
+            } else if (comboRes.bonusCapReached) {
+              message += " (Max bonus time reached)";
+            }
+          } else if (matchResult.status === "incorrect") {
+            const mistakeCombo = ComboSystem.onMistake();
+            if (mistakeCombo.previousCombo > 0) {
+              message += " Combo reset to 0x!";
+            }
           }
         }
       } else {
@@ -554,6 +579,9 @@ const RhythmGame = (() => {
     if (typeof TensionSystem !== "undefined") {
       TensionSystem.update(deltaTime);
     }
+    if (typeof ComboSystem !== "undefined") {
+      ComboSystem.update(deltaTime);
+    }
     if (typeof GameTimer !== "undefined") {
       const timedOut = GameTimer.update(deltaTime);
       if (timedOut) {
@@ -648,12 +676,18 @@ const RhythmGame = (() => {
     if (typeof SpoolManager !== "undefined") {
       SpoolManager.drawHud(ctx, LOGICAL_WIDTH, state.currentLevel);
     }
+    if (typeof ComboSystem !== "undefined") {
+      ComboSystem.drawHud(ctx, LOGICAL_WIDTH, tensionSnapshot);
+    }
 
     if (typeof ThreadAnimation !== "undefined") {
       ThreadAnimation.draw(ctx, state.currentLevel, 344, tensionSnapshot);
     }
 
-    if (!tensionSnapshot || tensionSnapshot.status === "normal") {
+    const showMilestoneBanner =
+      typeof ComboSystem !== "undefined" && ComboSystem.hasActiveMilestone();
+
+    if ((!tensionSnapshot || tensionSnapshot.status === "normal") && !showMilestoneBanner) {
       const levelLabel = state.levelInfo.title
         ? `Level ${state.currentLevel}: ${state.levelInfo.title}`
         : `Level ${state.currentLevel}`;
@@ -790,6 +824,10 @@ const RhythmGame = (() => {
 
     if (typeof TensionSystem !== "undefined") {
       TensionSystem.resetForLevel(levelNumber);
+    }
+
+    if (typeof ComboSystem !== "undefined") {
+      ComboSystem.resetForLevel(levelNumber);
     }
 
     if (typeof ThreadAnimation !== "undefined") {

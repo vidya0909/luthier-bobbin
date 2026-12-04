@@ -59,6 +59,20 @@ const GameTimer = (() => {
     }
   }
 
+  /**
+   * Adds balanced bonus seconds without ever exceeding the level's starting max duration.
+   * Returns the actual number of seconds added.
+   */
+  function addBonusTime(seconds) {
+    if (!state.running || state.timedOut || seconds <= 0) {
+      return 0;
+    }
+
+    const before = state.remainingSeconds;
+    state.remainingSeconds = Math.min(state.totalSeconds, state.remainingSeconds + seconds);
+    return Number((state.remainingSeconds - before).toFixed(2));
+  }
+
   function stop() {
     state.running = false;
     state.paused = false;
@@ -277,6 +291,7 @@ const GameTimer = (() => {
     startForLevel,
     pause,
     resume,
+    addBonusTime,
     stop,
     isRunning,
     hasTimedOut,
