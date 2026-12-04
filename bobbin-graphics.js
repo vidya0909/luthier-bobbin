@@ -92,7 +92,8 @@ const BobbinGraphics = (() => {
     height = 36,
     colors = ["#d96b27", "#f49756"],
     showTail = false,
-    tilt = 0
+    tilt = 0,
+    fillRatio = 1
   }) {
     ctx.save();
     if (tilt !== 0) {
@@ -102,8 +103,13 @@ const BobbinGraphics = (() => {
     }
 
     const capH = Math.max(4, Math.round(height * 0.14));
-    const coreX = x + 3;
-    const coreW = width - 6;
+    const maxCoreW = width - 6;
+    const innerWoodW = Math.max(6, Math.round(maxCoreW * 0.42));
+    const clampedFill = Math.max(0, Math.min(1, fillRatio));
+    const coreW = clampedFill > 0
+      ? Math.round(innerWoodW + (maxCoreW - innerWoodW) * clampedFill)
+      : 0;
+    const coreX = x + (width - coreW) / 2;
     const coreY = bottomY - height + capH;
     const coreH = height - capH * 2;
 
@@ -111,30 +117,36 @@ const BobbinGraphics = (() => {
     ctx.fillStyle = "rgba(10, 5, 2, 0.38)";
     ctx.fillRect(x + 3, bottomY - height + 2, width, height);
 
+    // Inner wooden spool spindle (revealed as thread depletes / reaches 0)
+    ctx.fillStyle = "#5c3318";
+    ctx.fillRect(x + (width - innerWoodW) / 2, coreY, innerWoodW, coreH);
+
     // Multi-color or single-color wound thread bands
-    if (colors.length > 2) {
-      const bandCount = colors.length;
-      const bandH = coreH / bandCount;
-      colors.forEach((bandColor, index) => {
+    if (coreW > 0) {
+      if (colors.length > 2) {
+        const bandCount = colors.length;
+        const bandH = coreH / bandCount;
+        colors.forEach((bandColor, index) => {
+          drawThreadWindingDetails(ctx, {
+            x: coreX,
+            y: coreY + index * bandH,
+            width: coreW,
+            height: bandH + 0.5,
+            baseColor: bandColor,
+            highlightColor: "#fff1d6",
+            strandColor: "rgba(255, 245, 225, 0.22)"
+          });
+        });
+      } else {
         drawThreadWindingDetails(ctx, {
           x: coreX,
-          y: coreY + index * bandH,
+          y: coreY,
           width: coreW,
-          height: bandH + 0.5,
-          baseColor: bandColor,
-          highlightColor: "#fff1d6",
-          strandColor: "rgba(255, 245, 225, 0.22)"
+          height: coreH,
+          baseColor: colors[0],
+          highlightColor: colors[1] || "#f7cf73"
         });
-      });
-    } else {
-      drawThreadWindingDetails(ctx, {
-        x: coreX,
-        y: coreY,
-        width: coreW,
-        height: coreH,
-        baseColor: colors[0],
-        highlightColor: colors[1] || "#f7cf73"
-      });
+      }
     }
 
     // Turned wooden top & bottom spool flanges
@@ -373,10 +385,19 @@ const BobbinGraphics = (() => {
    * Draws cozy wooden workbench decorations along the sides and mat area,
    * leaving the central bobbin zone clean and unobstructed.
    */
-  function drawWorkbenchDecorations(ctx, benchX, benchW, topY, animSnapshot = null) {
+  function drawWorkbenchDecorations(
+    ctx,
+    benchX,
+    benchW,
+    topY,
+    animSnapshot = null,
+    spoolSnapshot = null
+  ) {
     const activeColor = animSnapshot && animSnapshot.color
       ? animSnapshot.color
       : { base: "#d96b27", highlight: "#f7cf73" };
+    const spool1Ratio = spoolSnapshot ? spoolSnapshot.spools[1].ratio : 1;
+    const spool2Ratio = spoolSnapshot ? spoolSnapshot.spools[2].ratio : 1;
 
     // 1. Inlaid leather & brass-trimmed workshop mat under the bobbins
     const matX = benchX + 105;
@@ -415,22 +436,24 @@ const BobbinGraphics = (() => {
       height: 32,
       colors: ["#5e7d5a", "#95ba8f"]
     });
-    // Rightmost spool on the rack serves as the active supply spool
+    // Rightmost spool on the rack serves as the active supply spool (Spool 1)
     drawMultiColorSpool(ctx, {
       x: rackX + 49,
       bottomY: rackY - 4,
       width: 18,
       height: 28,
-      colors: [activeColor.base, activeColor.highlight]
+      colors: [activeColor.base, activeColor.highlight],
+      fillRatio: spool1Ratio
     });
 
-    // 3. Right-side supply spool stand (used for Level 2 second bobbin feed)
+    // 3. Right-side supply spool stand (used for Level 2 second bobbin feed - Spool 2)
     drawMultiColorSpool(ctx, {
       x: benchX + benchW - 113,
       bottomY: topY + 2,
       width: 20,
       height: 30,
-      colors: [activeColor.base, activeColor.highlight]
+      colors: [activeColor.base, activeColor.highlight],
+      fillRatio: spool2Ratio
     });
 
     // 4. Right workbench decorations: beeswax conditioning puck + wooden pincushion

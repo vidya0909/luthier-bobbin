@@ -144,23 +144,70 @@ const RhythmGame = (() => {
       return;
     }
 
+    // Prevent winding if the active spool is empty
+    if (typeof SpoolManager !== "undefined" && !SpoolManager.canWind(activeId)) {
+      if (isInitialStep) {
+        const matchSnapshot =
+          typeof PatternMatcher !== "undefined" ? PatternMatcher.getSnapshot() : null;
+        if (SpoolManager.isRequiredSpoolDepleted(matchSnapshot)) {
+          SpoolManager.markDepletedGameOver();
+          if (typeof ThreadAnimation !== "undefined") {
+            ThreadAnimation.stop();
+          }
+          setControlFeedback(`Spool ${activeId} is empty! Required spool depleted — Game Over.`);
+          setState(GAME_STATES.GAME_OVER);
+          return;
+        }
+        setControlFeedback(
+          `Spool ${activeId} is empty! Switch to the other bobbin to finish.`
+        );
+        syncStateUI();
+        syncLoopActivity();
+      }
+      return;
+    }
+
     if (isInitialStep) {
       if (typeof ThreadAnimation !== "undefined") {
         ThreadAnimation.windStep(directionCode === "L" ? -1 : 1);
       }
 
+      let message = "";
       if (typeof PatternMatcher !== "undefined") {
         const matchResult = PatternMatcher.submitInput({
           direction: directionCode,
           bobbin: activeId
         });
-        setControlFeedback(matchResult.message);
+        message = matchResult.message;
       } else {
         const arrow = directionCode === "L" ? "Left (←)" : "Right (→)";
-        setControlFeedback(
-          state.currentLevel === 2 ? `Winding Bobbin ${activeId} ${arrow}` : `Winding Bobbin ${arrow}`
-        );
+        message =
+          state.currentLevel === 2 ? `Winding Bobbin ${activeId} ${arrow}` : `Winding Bobbin ${arrow}`;
       }
+
+      if (typeof SpoolManager !== "undefined") {
+        const spoolResult = SpoolManager.consumeThread(activeId);
+        const matchSnapshot =
+          typeof PatternMatcher !== "undefined" ? PatternMatcher.getSnapshot() : null;
+
+        if (spoolResult.empty && SpoolManager.isRequiredSpoolDepleted(matchSnapshot)) {
+          SpoolManager.markDepletedGameOver();
+          if (typeof ThreadAnimation !== "undefined") {
+            ThreadAnimation.stop();
+          }
+          setControlFeedback(`Out of thread! Required Spool ${activeId} depleted — Game Over.`);
+          setState(GAME_STATES.GAME_OVER);
+          return;
+        }
+
+        if (spoolResult.low) {
+          message += ` ⚠ Low thread on Spool ${activeId} (${spoolResult.remaining} left)!`;
+        } else if (spoolResult.empty) {
+          message += ` (Spool ${activeId} is now empty!)`;
+        }
+      }
+
+      setControlFeedback(message);
     }
 
     syncStateUI();
@@ -297,6 +344,9 @@ const RhythmGame = (() => {
         } else {
           GameTimer.resume();
         }
+        if (typeof SpoolManager !== "undefined" && SpoolManager.hasDepletedGameOver()) {
+          SpoolManager.resetForLevel(state.currentLevel);
+        }
       } else {
         GameTimer.stop();
       }
@@ -413,8 +463,20 @@ const RhythmGame = (() => {
 
     state.elapsedInState += deltaTime;
 
-    const heldDir =
+    let heldDir =
       typeof InputControls !== "undefined" ? InputControls.getHeldWindDirection() : 0;
+
+    if (heldDir !== 0) {
+      const activeId =
+        typeof ThreadAnimation !== "undefined" ? ThreadAnimation.getSelectedBobbin() : 1;
+      const lockedByCompletion =
+        typeof PatternMatcher !== "undefined" && PatternMatcher.isCompleted();
+      const emptySpool =
+        typeof SpoolManager !== "undefined" && !SpoolManager.canWind(activeId);
+      if (lockedByCompletion || emptySpool) {
+        heldDir = 0;
+      }
+    }
 
     if (typeof ThreadAnimation !== "undefined") {
       ThreadAnimation.update(deltaTime, state.currentLevel, heldDir);
@@ -488,6 +550,8 @@ const RhythmGame = (() => {
 
     const animSnapshot =
       typeof ThreadAnimation !== "undefined" ? ThreadAnimation.getSnapshot() : null;
+    const spoolSnapshot =
+      typeof SpoolManager !== "undefined" ? SpoolManager.getSnapshot() : null;
 
     if (typeof WorkshopEnvironment !== "undefined") {
       WorkshopEnvironment.draw(
@@ -495,7 +559,8 @@ const RhythmGame = (() => {
         LOGICAL_WIDTH,
         LOGICAL_HEIGHT,
         state.currentLevel,
-        animSnapshot
+        animSnapshot,
+        spoolSnapshot
       );
     } else {
       ctx.fillStyle = "#24160e";
@@ -504,6 +569,9 @@ const RhythmGame = (() => {
 
     if (typeof GameTimer !== "undefined") {
       GameTimer.drawHud(ctx, LOGICAL_WIDTH, state.currentLevel, state.gameState);
+    }
+    if (typeof SpoolManager !== "undefined") {
+      SpoolManager.drawHud(ctx, LOGICAL_WIDTH, state.currentLevel);
     }
 
     if (typeof ThreadAnimation !== "undefined") {
@@ -551,10 +619,12 @@ const RhythmGame = (() => {
         break;
 
       case GAME_STATES.GAME_OVER: {
-        const gameOverMsg =
-          typeof GameTimer !== "undefined" && GameTimer.hasTimedOut()
-            ? "Time's up! Press Space or R to restart level"
-            : "GAME OVER state — Press Space or R to restart level";
+        let gameOverMsg = "GAME OVER state — Press Space or R to restart level";
+        if (typeof SpoolManager !== "undefined" && SpoolManager.hasDepletedGameOver()) {
+          gameOverMsg = "Out of thread! Required spool depleted — Press Space or R to restart";
+        } else if (typeof GameTimer !== "undefined" && GameTimer.hasTimedOut()) {
+          gameOverMsg = "Time's up! Press Space or R to restart level";
+        }
         drawCenterOverlay(
           "GAME OVER",
           gameOverMsg,
@@ -637,6 +707,10 @@ const RhythmGame = (() => {
       GameTimer.startForLevel(levelNumber);
     }
 
+    if (typeof SpoolManager !== "undefined") {
+      SpoolManager.resetForLevel(levelNumber);
+    }
+
     if (typeof ThreadAnimation !== "undefined") {
       ThreadAnimation.reset();
       ThreadAnimation.selectBobbin(1, levelNumber);
@@ -669,6 +743,18 @@ const RhythmGame = (() => {
     const pattern = SeamPatterns.generatePattern(state.currentLevel);
     if (typeof PatternMatcher !== "undefined") {
       PatternMatcher.setPattern(pattern);
+      if (
+        typeof SpoolManager !== "undefined" &&
+        SpoolManager.isRequiredSpoolDepleted(PatternMatcher.getSnapshot())
+      ) {
+        SpoolManager.markDepletedGameOver();
+        if (typeof ThreadAnimation !== "undefined") {
+          ThreadAnimation.stop();
+        }
+        setControlFeedback("Required spool is empty! Out of thread — Game Over.");
+        setState(GAME_STATES.GAME_OVER);
+        return pattern;
+      }
     }
     setControlFeedback(
       `New ${pattern.difficulty} pattern #${pattern.id}: ${pattern.name} (${pattern.steps.length} steps).`

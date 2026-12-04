@@ -245,22 +245,24 @@ const GameTimer = (() => {
       ctx.fill();
     }
 
-    // Right HUD Slot: Future Score / Combo placeholder
-    ctx.fillStyle = "rgba(42, 26, 16, 0.9)";
-    roundRectPath(ctx, canvasWidth - 238, 13, 210, 44, 10);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(230, 179, 75, 0.35)";
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
+    // Right HUD Slot: Placeholder when SpoolManager is not loaded
+    if (typeof SpoolManager === "undefined") {
+      ctx.fillStyle = "rgba(42, 26, 16, 0.9)";
+      roundRectPath(ctx, canvasWidth - 238, 13, 210, 44, 10);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(230, 179, 75, 0.35)";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
 
-    ctx.fillStyle = "#cbb49b";
-    ctx.font = "600 10px 'Segoe UI', sans-serif";
-    ctx.textAlign = "right";
-    ctx.fillText("WORKSHOP HUD", canvasWidth - 42, 29);
+      ctx.fillStyle = "#cbb49b";
+      ctx.font = "600 10px 'Segoe UI', sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("WORKSHOP HUD", canvasWidth - 42, 29);
 
-    ctx.fillStyle = "rgba(247, 207, 115, 0.58)";
-    ctx.font = "600 12px 'Segoe UI', sans-serif";
-    ctx.fillText("SCORE & COMBO READY", canvasWidth - 42, 46);
+      ctx.fillStyle = "rgba(247, 207, 115, 0.58)";
+      ctx.font = "600 12px 'Segoe UI', sans-serif";
+      ctx.fillText("SCORE & COMBO READY", canvasWidth - 42, 46);
+    }
 
     ctx.restore();
   }

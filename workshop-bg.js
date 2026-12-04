@@ -340,7 +340,7 @@ const WorkshopEnvironment = (() => {
   /**
    * Draws the central wooden workbench, legs, decorations, and level-specific bobbins.
    */
-  function drawWorkbench(ctx, levelNumber, animSnapshot = null) {
+  function drawWorkbench(ctx, levelNumber, animSnapshot = null, spoolSnapshot = null) {
     const benchX = 215;
     const benchW = 530;
     const topY = 342;
@@ -410,7 +410,7 @@ const WorkshopEnvironment = (() => {
 
     // Draw workbench decorations, stands, and bobbins via BobbinGraphics
     if (typeof BobbinGraphics !== "undefined") {
-      BobbinGraphics.drawWorkbenchDecorations(ctx, benchX, benchW, topY, animSnapshot);
+      BobbinGraphics.drawWorkbenchDecorations(ctx, benchX, benchW, topY, animSnapshot, spoolSnapshot);
       BobbinGraphics.drawLevelBobbins(ctx, levelNumber, topY + 2, animSnapshot);
     }
   }
@@ -454,7 +454,7 @@ const WorkshopEnvironment = (() => {
   /**
    * Main render function for the Phase 4 workshop background.
    */
-  function draw(ctx, width, height, levelNumber = 1, animSnapshot = null) {
+  function draw(ctx, width, height, levelNumber = 1, animSnapshot = null, spoolSnapshot = null) {
     // 1. Wooden workshop back wall
     drawWoodPlanks(ctx, {
       x: 0,
@@ -530,7 +530,7 @@ const WorkshopEnvironment = (() => {
     drawWorkshopTools(ctx);
 
     // 8. Central wooden workbench + bobbin stands + bobbins
-    drawWorkbench(ctx, levelNumber, animSnapshot);
+    drawWorkbench(ctx, levelNumber, animSnapshot, spoolSnapshot);
 
     // 9. Cozy magical motes & subtle framing shadow
     drawMagicalAtmosphere(ctx, width, height);
