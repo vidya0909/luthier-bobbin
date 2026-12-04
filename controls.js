@@ -224,6 +224,8 @@ const InputControls = (() => {
     const newPatternBtn = document.getElementById("newPatternBtn");
     const releaseTensionBtn = document.getElementById("releaseTensionBtn");
     const resultRetryBtn = document.getElementById("resultRetryBtn");
+    const hudPauseBtn = document.getElementById("hudPauseBtn");
+    const hudRestartBtn = document.getElementById("hudRestartBtn");
 
     if (windLeftBtn) {
       windLeftBtn.addEventListener("click", () => {
@@ -257,6 +259,16 @@ const InputControls = (() => {
     }
     if (resultRetryBtn) {
       resultRetryBtn.addEventListener("click", () => {
+        if (window.RhythmGame) window.RhythmGame.restartLevel();
+      });
+    }
+    if (hudPauseBtn) {
+      hudPauseBtn.addEventListener("click", () => {
+        if (window.RhythmGame) window.RhythmGame.togglePause();
+      });
+    }
+    if (hudRestartBtn) {
+      hudRestartBtn.addEventListener("click", () => {
         if (window.RhythmGame) window.RhythmGame.restartLevel();
       });
     }

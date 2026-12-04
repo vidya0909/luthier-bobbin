@@ -533,7 +533,103 @@ const RhythmGame = (() => {
         state.gameState !== GAME_STATES.PLAYING || TensionSystem.getTension() <= 0;
     }
 
+    syncHudBar();
     syncResultOverlay();
+  }
+
+  /**
+   * Keeps the responsive HTML Workshop Scoreboard & HUD bar synced with all game systems.
+   */
+  function syncHudBar() {
+    const levelEl = document.getElementById("hudLevel");
+    const timeEl = document.getElementById("hudTime");
+    const scoreEl = document.getElementById("hudScore");
+    const comboEl = document.getElementById("hudCombo");
+    const bestEl = document.getElementById("hudBestCombo");
+    const spoolEl = document.getElementById("hudSpool");
+    const tensionEl = document.getElementById("hudTension");
+    const tensionFillEl = document.getElementById("hudTensionFill");
+    const patternEl = document.getElementById("hudPattern");
+    const bobbinCell = document.getElementById("hudBobbinCell");
+    const bobbinEl = document.getElementById("hudBobbin");
+    const pauseBtn = document.getElementById("hudPauseBtn");
+
+    if (levelEl) {
+      levelEl.textContent = state.currentLevel === 2 ? "Lv 2 • Medium" : "Lv 1 • Easy";
+    }
+
+    if (timeEl && typeof GameTimer !== "undefined") {
+      const t = GameTimer.getSnapshot();
+      timeEl.textContent = t.formatted;
+      timeEl.classList.toggle("is-warning", t.warningLevel === "low");
+      timeEl.classList.toggle("is-critical", t.warningLevel === "critical");
+    }
+
+    if (typeof ComboSystem !== "undefined") {
+      const c = ComboSystem.getSnapshot();
+      if (scoreEl) scoreEl.textContent = String(c.score);
+      if (comboEl) comboEl.textContent = `${c.currentCombo}x`;
+      if (bestEl) bestEl.textContent = `${c.highestCombo}x`;
+    }
+
+    if (spoolEl && typeof SpoolManager !== "undefined") {
+      const s = SpoolManager.getSnapshot();
+      if (state.currentLevel === 2) {
+        spoolEl.textContent = `S1:${s.spools[1].remaining} • S2:${s.spools[2].remaining}`;
+        const anyEmpty = s.spools[1].empty || s.spools[2].empty;
+        const anyLow = s.spools[1].low || s.spools[2].low;
+        spoolEl.classList.toggle("is-critical", anyEmpty);
+        spoolEl.classList.toggle("is-warning", !anyEmpty && anyLow);
+      } else {
+        spoolEl.textContent = `${s.spools[1].remaining}/${s.spools[1].max}`;
+        spoolEl.classList.toggle("is-critical", s.spools[1].empty);
+        spoolEl.classList.toggle("is-warning", !s.spools[1].empty && s.spools[1].low);
+      }
+    }
+
+    if (typeof TensionSystem !== "undefined") {
+      const ten = TensionSystem.getSnapshot();
+      if (tensionEl) {
+        tensionEl.textContent = `${ten.tension}%`;
+        tensionEl.classList.toggle("is-warning", ten.isWarning);
+        tensionEl.classList.toggle("is-critical", ten.isCritical);
+      }
+      if (tensionFillEl) {
+        tensionFillEl.style.width = `${ten.tension}%`;
+        tensionFillEl.className = `hud-meter-fill is-${ten.status}`;
+      }
+    }
+
+    if (patternEl && typeof SeamPatterns !== "undefined") {
+      const pat = SeamPatterns.getCurrentPattern();
+      const m = typeof PatternMatcher !== "undefined" ? PatternMatcher.getSnapshot() : null;
+      if (pat) {
+        const arrows = pat.steps
+          .map((st) => (pat.level === 2 ? `B${st.bobbin}${st.symbol}` : st.symbol))
+          .join(" ");
+        const progress = m
+          ? m.isCompleted
+            ? "✓ Done"
+            : `${m.currentIndex}/${pat.steps.length}`
+          : `0/${pat.steps.length}`;
+        patternEl.textContent = `#${pat.id}: ${arrows} (${progress})`;
+      }
+    }
+
+    if (bobbinCell) {
+      bobbinCell.hidden = state.currentLevel !== 2;
+    }
+    if (bobbinEl && typeof ThreadAnimation !== "undefined") {
+      const activeBobbin = ThreadAnimation.getSelectedBobbin();
+      bobbinEl.textContent = activeBobbin === 2 ? "Bobbin 2 (Right)" : "Bobbin 1 (Left)";
+    }
+
+    if (pauseBtn) {
+      const isPaused = state.gameState === GAME_STATES.PAUSED;
+      pauseBtn.textContent = isPaused ? "Resume" : "Pause";
+      pauseBtn.disabled =
+        state.gameState !== GAME_STATES.PLAYING && state.gameState !== GAME_STATES.PAUSED;
+    }
   }
 
   /**
@@ -887,13 +983,15 @@ const RhythmGame = (() => {
   }
 
   function syncWindingReadout() {
-    if (typeof ThreadAnimation === "undefined") return;
-    const animBadge = document.getElementById("animStatusBadge");
-    if (!animBadge) return;
-
-    const anim = ThreadAnimation.getSnapshot();
-    const bobbinTag = state.currentLevel === 2 ? `B${anim.selectedBobbin} ` : "";
-    animBadge.textContent = `${bobbinTag}Winding: Active (${Math.round(anim.progress * 100)}%)`;
+    if (typeof ThreadAnimation !== "undefined") {
+      const animBadge = document.getElementById("animStatusBadge");
+      if (animBadge) {
+        const anim = ThreadAnimation.getSnapshot();
+        const bobbinTag = state.currentLevel === 2 ? `B${anim.selectedBobbin} ` : "";
+        animBadge.textContent = `${bobbinTag}Winding: Active (${Math.round(anim.progress * 100)}%)`;
+      }
+    }
+    syncHudBar();
   }
 
   function startLoop() {

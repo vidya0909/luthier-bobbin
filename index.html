@@ -316,6 +316,66 @@
         </div>
       </header>
 
+      <!-- Phase 17: Wooden Workshop Scoreboard & HUD -->
+      <div id="workshopHudBar" class="workshop-hud-bar" aria-label="Game Scoreboard and HUD">
+        <div class="hud-cell">
+          <span class="hud-label">Level</span>
+          <strong id="hudLevel" class="hud-value">Lv 1 • Easy</strong>
+        </div>
+
+        <div class="hud-cell">
+          <span class="hud-label">Time Left</span>
+          <strong id="hudTime" class="hud-value hud-mono">0:45</strong>
+        </div>
+
+        <div class="hud-cell">
+          <span class="hud-label">Score</span>
+          <strong id="hudScore" class="hud-value hud-mono">0</strong>
+        </div>
+
+        <div class="hud-cell">
+          <span class="hud-label">Combo / Best</span>
+          <strong class="hud-value hud-mono">
+            <span id="hudCombo">0x</span>
+            <span class="hud-sub"> / <span id="hudBestCombo">0x</span></span>
+          </strong>
+        </div>
+
+        <div class="hud-cell">
+          <span class="hud-label">Spool Thread</span>
+          <strong id="hudSpool" class="hud-value hud-mono">100/100</strong>
+        </div>
+
+        <div class="hud-cell hud-cell-tension">
+          <div class="hud-tension-top">
+            <span class="hud-label">Tension</span>
+            <strong id="hudTension" class="hud-value hud-mono">0%</strong>
+          </div>
+          <div class="hud-meter-track" aria-hidden="true">
+            <div id="hudTensionFill" class="hud-meter-fill is-normal" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="hud-cell hud-cell-pattern">
+          <span class="hud-label">Current Pattern</span>
+          <strong id="hudPattern" class="hud-value hud-pattern-text">Pattern #1</strong>
+        </div>
+
+        <div id="hudBobbinCell" class="hud-cell" hidden>
+          <span class="hud-label">Selected Bobbin</span>
+          <strong id="hudBobbin" class="hud-value">Bobbin 1 (Left)</strong>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" id="hudPauseBtn" class="state-pill-btn hud-action-btn" title="Pause or Resume (P)">
+            Pause
+          </button>
+          <button type="button" id="hudRestartBtn" class="state-pill-btn hud-action-btn" title="Restart Level (R)">
+            Restart
+          </button>
+        </div>
+      </div>
+
       <!-- The HTML5 Canvas displaying the 2D Acoustic Workshop Environment -->
       <div class="canvas-frame">
         <canvas id="gameCanvas" width="960" height="540"></canvas>
