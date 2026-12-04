@@ -43,6 +43,7 @@ const RhythmGame = (() => {
       (ThreadAnimation.isRunning() || ThreadAnimation.hasActiveEffect());
     const matchFeedbackActive =
       typeof PatternMatcher !== "undefined" && PatternMatcher.hasActiveFeedback();
+    const timerActive = typeof GameTimer !== "undefined" && GameTimer.isRunning();
     const windHeld =
       typeof InputControls !== "undefined" && InputControls.getHeldWindDirection() !== 0;
     const tabVisible = typeof document === "undefined" || !document.hidden;
@@ -50,7 +51,7 @@ const RhythmGame = (() => {
     return (
       state.gameState === GAME_STATES.PLAYING &&
       tabVisible &&
-      (animActive || matchFeedbackActive || windHeld)
+      (animActive || matchFeedbackActive || timerActive || windHeld)
     );
   }
 
@@ -286,6 +287,21 @@ const RhythmGame = (() => {
 
     state.gameState = nextState;
     state.elapsedInState = 0;
+
+    if (typeof GameTimer !== "undefined") {
+      if (nextState === GAME_STATES.PAUSED) {
+        GameTimer.pause();
+      } else if (nextState === GAME_STATES.PLAYING) {
+        if (GameTimer.hasTimedOut()) {
+          GameTimer.startForLevel(state.currentLevel);
+        } else {
+          GameTimer.resume();
+        }
+      } else {
+        GameTimer.stop();
+      }
+    }
+
     syncStateUI();
     syncLoopActivity();
   }
@@ -406,6 +422,16 @@ const RhythmGame = (() => {
     if (typeof PatternMatcher !== "undefined") {
       PatternMatcher.update(deltaTime);
     }
+    if (typeof GameTimer !== "undefined") {
+      const timedOut = GameTimer.update(deltaTime);
+      if (timedOut) {
+        if (typeof ThreadAnimation !== "undefined") {
+          ThreadAnimation.stop();
+        }
+        setControlFeedback("Time's up! Game Over — press Space or R to restart.");
+        setState(GAME_STATES.GAME_OVER);
+      }
+    }
   }
 
   function drawCenterOverlay(title, subtitle, accentColor, tintColor) {
@@ -476,6 +502,10 @@ const RhythmGame = (() => {
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
+    if (typeof GameTimer !== "undefined") {
+      GameTimer.drawHud(ctx, LOGICAL_WIDTH, state.currentLevel, state.gameState);
+    }
+
     if (typeof ThreadAnimation !== "undefined") {
       ThreadAnimation.draw(ctx, state.currentLevel, 344);
     }
@@ -520,14 +550,19 @@ const RhythmGame = (() => {
         );
         break;
 
-      case GAME_STATES.GAME_OVER:
+      case GAME_STATES.GAME_OVER: {
+        const gameOverMsg =
+          typeof GameTimer !== "undefined" && GameTimer.hasTimedOut()
+            ? "Time's up! Press Space or R to restart level"
+            : "GAME OVER state — Press Space or R to restart level";
         drawCenterOverlay(
           "GAME OVER",
-          "GAME OVER state — Press Space or R to restart level",
+          gameOverMsg,
           "#ff8e83",
           "rgba(42, 14, 10, 0.58)"
         );
         break;
+      }
 
       case GAME_STATES.MENU:
       default:
@@ -558,7 +593,11 @@ const RhythmGame = (() => {
     syncWindingReadout();
     draw();
 
-    state.rafId = requestAnimationFrame(gameLoop);
+    if (shouldRunLoop()) {
+      state.rafId = requestAnimationFrame(gameLoop);
+    } else {
+      state.rafId = null;
+    }
   }
 
   function syncWindingReadout() {
@@ -593,6 +632,10 @@ const RhythmGame = (() => {
     state.currentLevel = levelNumber;
     state.levelInfo = levelInfo;
     state.gameState = GAME_STATES.PLAYING;
+
+    if (typeof GameTimer !== "undefined") {
+      GameTimer.startForLevel(levelNumber);
+    }
 
     if (typeof ThreadAnimation !== "undefined") {
       ThreadAnimation.reset();
@@ -638,6 +681,9 @@ const RhythmGame = (() => {
   function returnToMenu() {
     if (typeof InputControls !== "undefined") {
       InputControls.clearHeldKeys();
+    }
+    if (typeof GameTimer !== "undefined") {
+      GameTimer.stop();
     }
     if (typeof ThreadAnimation !== "undefined") {
       ThreadAnimation.stop();

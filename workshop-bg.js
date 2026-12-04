@@ -115,7 +115,7 @@ const WorkshopEnvironment = (() => {
   }
 
   /**
-   * Draws the top wooden beam reserved for the future game HUD (score, timer, combo).
+   * Draws the top wooden beam that houses the Game HUD (timer, level info, future score).
    */
   function drawReservedHudArea(ctx, width) {
     const beamGrad = ctx.createLinearGradient(0, 0, 0, 72);
@@ -126,22 +126,18 @@ const WorkshopEnvironment = (() => {
     ctx.fillRect(0, 0, width, 72);
 
     // Golden brass trim separating HUD area from workshop wall
-    ctx.fillStyle = "rgba(230, 179, 75, 0.35)";
+    ctx.fillStyle = "rgba(230, 179, 75, 0.42)";
     ctx.fillRect(0, 70, width, 2);
 
-    // Subtle HUD placeholder guides so future HUD placement is obvious but unobtrusive
-    ctx.save();
-    ctx.strokeStyle = "rgba(247, 207, 115, 0.16)";
-    ctx.setLineDash([6, 5]);
-    ctx.lineWidth = 1.2;
-    roundRectPath(ctx, 24, 14, width - 48, 44, 10);
-    ctx.stroke();
-
-    ctx.fillStyle = "rgba(247, 207, 115, 0.32)";
-    ctx.font = "600 12px 'Segoe UI', sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("HUD SPACE RESERVED  •  TIMER  |  SCORE  |  COMBO  |  TENSION", width / 2, 40);
-    ctx.restore();
+    if (typeof GameTimer === "undefined") {
+      ctx.save();
+      ctx.strokeStyle = "rgba(247, 207, 115, 0.16)";
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, 24, 14, width - 48, 44, 10);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   /**
