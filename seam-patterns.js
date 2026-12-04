@@ -241,9 +241,9 @@ const SeamPatterns = (() => {
   }
 
   /**
-   * Renders the current seam pattern board clearly in the upper-center workshop space.
+   * Renders the current seam pattern board and live matching feedback on the Canvas.
    */
-  function draw(ctx, canvasWidth) {
+  function draw(ctx, canvasWidth, matchState = null) {
     if (!currentPattern) return;
 
     const steps = currentPattern.steps;
@@ -252,24 +252,37 @@ const SeamPatterns = (() => {
     const tileH = isDual ? 50 : 46;
     const gap = isDual ? 10 : 14;
     const totalRowW = steps.length * tileW + (steps.length - 1) * gap;
-    const boardW = Math.max(360, totalRowW + 44);
-    const boardH = isDual ? 86 : 82;
+    const boardW = Math.max(380, totalRowW + 44);
+    const boardH = isDual ? 88 : 84;
     const boardX = (canvasWidth - boardW) / 2;
-    const boardY = 144;
+    const boardY = 118;
+
+    const currentIndex = matchState ? matchState.currentIndex : 0;
+    const isCompleted = Boolean(matchState && matchState.isCompleted);
+    const feedbackType = matchState ? matchState.feedbackType : "idle";
+    const feedbackFlash = matchState ? matchState.feedbackTimer > 0 : false;
 
     ctx.save();
 
+    // Board border reflects completed / incorrect / active status
+    let boardBorder = "rgba(230, 179, 75, 0.65)";
+    if (isCompleted) {
+      boardBorder = "#68c97a";
+    } else if (feedbackType === "incorrect" && feedbackFlash) {
+      boardBorder = "#ff7b6b";
+    }
+
     // Wooden pattern display plaque
-    ctx.fillStyle = "rgba(28, 16, 9, 0.9)";
+    ctx.fillStyle = "rgba(28, 16, 9, 0.92)";
     roundRectPath(ctx, boardX, boardY, boardW, boardH, 12);
     ctx.fill();
 
-    ctx.strokeStyle = "rgba(230, 179, 75, 0.65)";
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = boardBorder;
+    ctx.lineWidth = isCompleted || (feedbackType === "incorrect" && feedbackFlash) ? 2.4 : 1.8;
     ctx.stroke();
 
     // Header row inside pattern board
-    ctx.fillStyle = "#f7cf73";
+    ctx.fillStyle = isCompleted ? "#8be39a" : "#f7cf73";
     ctx.font = "bold 12px Georgia, serif";
     ctx.textAlign = "left";
     ctx.fillText(
@@ -278,20 +291,21 @@ const SeamPatterns = (() => {
       boardY + 18
     );
 
-    ctx.fillStyle = "#cbb49b";
+    ctx.fillStyle = isCompleted ? "#8be39a" : "#cbb49b";
     ctx.font = "600 11px 'Segoe UI', sans-serif";
     ctx.textAlign = "right";
-    ctx.fillText(
-      `${currentPattern.difficulty} • ${steps.length} Steps`,
-      boardX + boardW - 14,
-      boardY + 18
-    );
+    const rightHeader = isCompleted
+      ? "✓ COMPLETED"
+      : `${currentPattern.difficulty} • ${currentIndex}/${steps.length} Matched`;
+    ctx.fillText(rightHeader, boardX + boardW - 14, boardY + 18);
 
     const startX = (canvasWidth - totalRowW) / 2;
     const tilesY = boardY + 26;
 
     // Dashed seam connector line linking tiles left-to-right
-    ctx.strokeStyle = "rgba(247, 207, 115, 0.35)";
+    ctx.strokeStyle = isCompleted
+      ? "rgba(104, 201, 122, 0.55)"
+      : "rgba(247, 207, 115, 0.35)";
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 3]);
     ctx.beginPath();
@@ -300,24 +314,47 @@ const SeamPatterns = (() => {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Draw each pattern step tile
+    // Draw each pattern step tile with completion/next/error visual state
     steps.forEach((step, idx) => {
       const tx = startX + idx * (tileW + gap);
       const isLeft = step.direction === "L";
-      const accent = isLeft ? "#f7cf73" : "#ff9f59";
-      const fillBg = isLeft ? "rgba(61, 40, 18, 0.95)" : "rgba(66, 32, 16, 0.95)";
+      const isStepDone = isCompleted || idx < currentIndex;
+      const isNextStep = !isCompleted && idx === currentIndex;
+
+      let accent = isLeft ? "#f7cf73" : "#ff9f59";
+      let fillBg = isLeft ? "rgba(61, 40, 18, 0.95)" : "rgba(66, 32, 16, 0.95)";
+
+      if (isStepDone) {
+        accent = "#68c97a";
+        fillBg = "rgba(26, 62, 34, 0.94)";
+      } else if (isNextStep && feedbackType === "incorrect" && feedbackFlash) {
+        accent = "#ff7b6b";
+        fillBg = "rgba(86, 26, 22, 0.95)";
+      }
 
       ctx.fillStyle = fillBg;
       roundRectPath(ctx, tx, tilesY, tileW, tileH, 8);
       ctx.fill();
 
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = isNextStep ? 2.5 : 1.5;
       ctx.stroke();
+
+      // Small golden target indicator dot above the current expected step
+      if (isNextStep) {
+        ctx.fillStyle = "#f7cf73";
+        ctx.beginPath();
+        ctx.arc(tx + tileW / 2, tilesY - 4, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // In Level 2, display a small bobbin badge (B1 or B2) at the top of the tile
       if (isDual) {
-        const pillColor = step.bobbin === 1 ? "#c88a2b" : "#d96b27";
+        const pillColor = isStepDone
+          ? "#68c97a"
+          : step.bobbin === 1
+            ? "#c88a2b"
+            : "#d96b27";
         ctx.fillStyle = pillColor;
         roundRectPath(ctx, tx + tileW / 2 - 14, tilesY + 3, 28, 12, 4);
         ctx.fill();
@@ -335,14 +372,41 @@ const SeamPatterns = (() => {
       ctx.textAlign = "center";
       ctx.fillText(step.symbol, tx + tileW / 2 - 8, arrowY);
 
-      // Thread stitch slant symbol beside arrow
-      drawStitchIcon(ctx, tx + tileW / 2 + 12, arrowY - 6, step.direction, "#fdf3e7");
+      // Completed checkmark or slanted thread stitch icon
+      if (isStepDone) {
+        ctx.fillStyle = "#a9f2b6";
+        ctx.font = "bold 13px 'Segoe UI', sans-serif";
+        ctx.fillText("✓", tx + tileW / 2 + 12, arrowY - 1);
+      } else {
+        drawStitchIcon(ctx, tx + tileW / 2 + 12, arrowY - 6, step.direction, "#fdf3e7");
+      }
 
       // Bottom L / R label for maximum readability
       ctx.fillStyle = "#fdf3e7";
       ctx.font = "600 10px 'Segoe UI', sans-serif";
       ctx.fillText(step.label.toUpperCase(), tx + tileW / 2, tilesY + tileH - 6);
     });
+
+    // Clear status / completion banner right below the pattern plaque
+    if (matchState) {
+      const bannerY = boardY + boardH + 17;
+      let bannerText = matchState.feedbackMessage || "Follow the displayed pattern.";
+      let bannerColor = "#f7cf73";
+
+      if (isCompleted) {
+        bannerText = "✓ PATTERN COMPLETE! Press Space or New Pattern to continue";
+        bannerColor = "#8be39a";
+      } else if (feedbackType === "incorrect" && feedbackFlash) {
+        bannerColor = "#ff968a";
+      } else if (feedbackType === "correct" && feedbackFlash) {
+        bannerColor = "#8be39a";
+      }
+
+      ctx.fillStyle = bannerColor;
+      ctx.font = isCompleted ? "bold 13px 'Segoe UI', sans-serif" : "600 12px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(bannerText, canvasWidth / 2, bannerY);
+    }
 
     ctx.restore();
   }

@@ -41,6 +41,8 @@ const RhythmGame = (() => {
     const animActive =
       typeof ThreadAnimation !== "undefined" &&
       (ThreadAnimation.isRunning() || ThreadAnimation.hasActiveEffect());
+    const matchFeedbackActive =
+      typeof PatternMatcher !== "undefined" && PatternMatcher.hasActiveFeedback();
     const windHeld =
       typeof InputControls !== "undefined" && InputControls.getHeldWindDirection() !== 0;
     const tabVisible = typeof document === "undefined" || !document.hidden;
@@ -48,16 +50,16 @@ const RhythmGame = (() => {
     return (
       state.gameState === GAME_STATES.PLAYING &&
       tabVisible &&
-      (animActive || windHeld)
+      (animActive || matchFeedbackActive || windHeld)
     );
   }
 
   function syncLoopActivity() {
+    draw();
     if (shouldRunLoop()) {
       startLoop();
     } else {
       stopLoop();
-      draw();
     }
   }
 
@@ -120,41 +122,62 @@ const RhythmGame = (() => {
   }
 
   /**
+   * Shared handler for left ("L") and right ("R") winding inputs + pattern matching.
+   */
+  function performWind(directionCode, isInitialStep = true) {
+    if (state.gameState !== GAME_STATES.PLAYING) return;
+
+    const activeId =
+      typeof ThreadAnimation !== "undefined" ? ThreadAnimation.getSelectedBobbin() : 1;
+
+    if (typeof PatternMatcher !== "undefined" && PatternMatcher.isCompleted()) {
+      if (isInitialStep) {
+        const lockedResult = PatternMatcher.submitInput({
+          direction: directionCode,
+          bobbin: activeId
+        });
+        setControlFeedback(lockedResult.message);
+        syncStateUI();
+        syncLoopActivity();
+      }
+      return;
+    }
+
+    if (isInitialStep) {
+      if (typeof ThreadAnimation !== "undefined") {
+        ThreadAnimation.windStep(directionCode === "L" ? -1 : 1);
+      }
+
+      if (typeof PatternMatcher !== "undefined") {
+        const matchResult = PatternMatcher.submitInput({
+          direction: directionCode,
+          bobbin: activeId
+        });
+        setControlFeedback(matchResult.message);
+      } else {
+        const arrow = directionCode === "L" ? "Left (←)" : "Right (→)";
+        setControlFeedback(
+          state.currentLevel === 2 ? `Winding Bobbin ${activeId} ${arrow}` : `Winding Bobbin ${arrow}`
+        );
+      }
+    }
+
+    syncStateUI();
+    syncLoopActivity();
+  }
+
+  /**
    * Winds the active bobbin left (-1) on A / Left Arrow / Wind Left button.
    */
   function windLeft(isInitialStep = true) {
-    if (state.gameState !== GAME_STATES.PLAYING) return;
-    if (typeof ThreadAnimation !== "undefined" && isInitialStep) {
-      ThreadAnimation.windStep(-1);
-    }
-    const activeId =
-      typeof ThreadAnimation !== "undefined" ? ThreadAnimation.getSelectedBobbin() : 1;
-    setControlFeedback(
-      state.currentLevel === 2
-        ? `Winding Bobbin ${activeId} Left (←)`
-        : "Winding Bobbin Left (←)"
-    );
-    syncStateUI();
-    syncLoopActivity();
+    performWind("L", isInitialStep);
   }
 
   /**
    * Winds the active bobbin right (+1) on D / Right Arrow / Wind Right button.
    */
   function windRight(isInitialStep = true) {
-    if (state.gameState !== GAME_STATES.PLAYING) return;
-    if (typeof ThreadAnimation !== "undefined" && isInitialStep) {
-      ThreadAnimation.windStep(1);
-    }
-    const activeId =
-      typeof ThreadAnimation !== "undefined" ? ThreadAnimation.getSelectedBobbin() : 1;
-    setControlFeedback(
-      state.currentLevel === 2
-        ? `Winding Bobbin ${activeId} Right (→)`
-        : "Winding Bobbin Right (→)"
-    );
-    syncStateUI();
-    syncLoopActivity();
+    performWind("R", isInitialStep);
   }
 
   function onWindRelease() {
@@ -202,6 +225,13 @@ const RhythmGame = (() => {
     }
 
     if (state.gameState === GAME_STATES.PLAYING && typeof ThreadAnimation !== "undefined") {
+      if (typeof PatternMatcher !== "undefined" && PatternMatcher.isCompleted()) {
+        generateNewPattern();
+        ThreadAnimation.triggerConfirm();
+        syncLoopActivity();
+        return;
+      }
+
       ThreadAnimation.triggerConfirm();
       const activeId = ThreadAnimation.getSelectedBobbin();
       setControlFeedback(
@@ -373,6 +403,9 @@ const RhythmGame = (() => {
     if (typeof ThreadAnimation !== "undefined") {
       ThreadAnimation.update(deltaTime, state.currentLevel, heldDir);
     }
+    if (typeof PatternMatcher !== "undefined") {
+      PatternMatcher.update(deltaTime);
+    }
   }
 
   function drawCenterOverlay(title, subtitle, accentColor, tintColor) {
@@ -455,27 +488,19 @@ const RhythmGame = (() => {
     ctx.fillStyle = "rgba(253, 243, 231, 0.85)";
     ctx.font = "600 17px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText(levelLabel, LOGICAL_WIDTH / 2, 110);
+    ctx.fillText(levelLabel, LOGICAL_WIDTH / 2, 102);
     ctx.restore();
 
+    const matchSnapshot =
+      typeof PatternMatcher !== "undefined" ? PatternMatcher.getSnapshot() : null;
+
     if (typeof SeamPatterns !== "undefined") {
-      SeamPatterns.draw(ctx, LOGICAL_WIDTH);
+      SeamPatterns.draw(ctx, LOGICAL_WIDTH, matchSnapshot);
     }
 
     switch (state.gameState) {
-      case GAME_STATES.PLAYING: {
-        ctx.save();
-        ctx.fillStyle = "rgba(230, 179, 75, 0.88)";
-        ctx.font = "600 12px 'Segoe UI', sans-serif";
-        ctx.textAlign = "center";
-        const subText =
-          state.currentLevel === 2
-            ? `Active: Bobbin ${animSnapshot ? animSnapshot.selectedBobbin : 1} (Press 1/2 or Click Bobbin) • A/D Wind`
-            : "A/← Wind Left • D/→ Wind Right • Space Confirm • R Restart";
-        ctx.fillText(subText, LOGICAL_WIDTH / 2, 130);
-        ctx.restore();
+      case GAME_STATES.PLAYING:
         break;
-      }
 
       case GAME_STATES.PAUSED:
         drawCenterOverlay(
@@ -576,13 +601,16 @@ const RhythmGame = (() => {
     }
 
     if (typeof SeamPatterns !== "undefined") {
-      SeamPatterns.generatePattern(levelNumber);
+      const pattern = SeamPatterns.generatePattern(levelNumber);
+      if (typeof PatternMatcher !== "undefined") {
+        PatternMatcher.setPattern(pattern);
+      }
     }
 
     setControlFeedback(
       levelNumber === 2
-        ? "Level 2 active — Press 1/2 or click a bobbin, then A/D to wind."
-        : "Level 1 active — Press A/D (or Arrows) to wind, Space to confirm."
+        ? "Level 2 active — Select Bobbin 1/2 and follow the displayed pattern."
+        : "Level 1 active — Follow the displayed pattern using A/← and D/→."
     );
 
     resizeCanvas();
@@ -591,11 +619,14 @@ const RhythmGame = (() => {
   }
 
   /**
-   * Generates a fresh seam pattern for the current level and redraws the board.
+   * Generates a fresh seam pattern for the current level and resets pattern input tracking.
    */
   function generateNewPattern() {
     if (typeof SeamPatterns === "undefined") return null;
     const pattern = SeamPatterns.generatePattern(state.currentLevel);
+    if (typeof PatternMatcher !== "undefined") {
+      PatternMatcher.setPattern(pattern);
+    }
     setControlFeedback(
       `New ${pattern.difficulty} pattern #${pattern.id}: ${pattern.name} (${pattern.steps.length} steps).`
     );
