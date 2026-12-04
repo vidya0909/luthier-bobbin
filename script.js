@@ -94,12 +94,12 @@ const RhythmGame = (() => {
     const rect = state.canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    if (rect.width > 0 && rect.height > 0) {
-      state.canvas.width = Math.round(rect.width * dpr);
-      state.canvas.height = Math.round(rect.height * dpr);
-    } else {
-      state.canvas.width = LOGICAL_WIDTH * dpr;
-      state.canvas.height = LOGICAL_HEIGHT * dpr;
+    const targetW = rect.width > 0 && rect.height > 0 ? Math.round(rect.width * dpr) : LOGICAL_WIDTH * dpr;
+    const targetH = rect.width > 0 && rect.height > 0 ? Math.round(rect.height * dpr) : LOGICAL_HEIGHT * dpr;
+
+    if (state.canvas.width !== targetW || state.canvas.height !== targetH) {
+      state.canvas.width = targetW;
+      state.canvas.height = targetH;
     }
 
     draw();
