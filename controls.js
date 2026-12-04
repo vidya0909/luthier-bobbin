@@ -215,6 +215,7 @@ const InputControls = (() => {
     const windRightBtn = document.getElementById("windRightBtn");
     const confirmBtn = document.getElementById("confirmActionBtn");
     const restartBtn = document.getElementById("restartLevelBtn");
+    const newPatternBtn = document.getElementById("newPatternBtn");
 
     if (windLeftBtn) {
       windLeftBtn.addEventListener("click", () => {
@@ -234,6 +235,11 @@ const InputControls = (() => {
     if (restartBtn) {
       restartBtn.addEventListener("click", () => {
         if (window.RhythmGame) window.RhythmGame.restartLevel();
+      });
+    }
+    if (newPatternBtn) {
+      newPatternBtn.addEventListener("click", () => {
+        if (window.RhythmGame) window.RhythmGame.generateNewPattern();
       });
     }
 

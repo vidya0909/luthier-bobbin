@@ -452,23 +452,27 @@ const RhythmGame = (() => {
       : `Level ${state.currentLevel}`;
 
     ctx.save();
-    ctx.fillStyle = "rgba(253, 243, 231, 0.82)";
-    ctx.font = "600 18px Georgia, serif";
+    ctx.fillStyle = "rgba(253, 243, 231, 0.85)";
+    ctx.font = "600 17px Georgia, serif";
     ctx.textAlign = "center";
-    ctx.fillText(levelLabel, LOGICAL_WIDTH / 2, 146);
+    ctx.fillText(levelLabel, LOGICAL_WIDTH / 2, 110);
     ctx.restore();
+
+    if (typeof SeamPatterns !== "undefined") {
+      SeamPatterns.draw(ctx, LOGICAL_WIDTH);
+    }
 
     switch (state.gameState) {
       case GAME_STATES.PLAYING: {
         ctx.save();
         ctx.fillStyle = "rgba(230, 179, 75, 0.88)";
-        ctx.font = "600 13px 'Segoe UI', sans-serif";
+        ctx.font = "600 12px 'Segoe UI', sans-serif";
         ctx.textAlign = "center";
         const subText =
           state.currentLevel === 2
-            ? `Active: Bobbin ${animSnapshot ? animSnapshot.selectedBobbin : 1} (Press 1/2 or Click Bobbin) • A/D Wind • Space Confirm`
+            ? `Active: Bobbin ${animSnapshot ? animSnapshot.selectedBobbin : 1} (Press 1/2 or Click Bobbin) • A/D Wind`
             : "A/← Wind Left • D/→ Wind Right • Space Confirm • R Restart";
-        ctx.fillText(subText, LOGICAL_WIDTH / 2, 170);
+        ctx.fillText(subText, LOGICAL_WIDTH / 2, 130);
         ctx.restore();
         break;
       }
@@ -571,6 +575,10 @@ const RhythmGame = (() => {
       ThreadAnimation.start();
     }
 
+    if (typeof SeamPatterns !== "undefined") {
+      SeamPatterns.generatePattern(levelNumber);
+    }
+
     setControlFeedback(
       levelNumber === 2
         ? "Level 2 active — Press 1/2 or click a bobbin, then A/D to wind."
@@ -580,6 +588,20 @@ const RhythmGame = (() => {
     resizeCanvas();
     syncStateUI();
     syncLoopActivity();
+  }
+
+  /**
+   * Generates a fresh seam pattern for the current level and redraws the board.
+   */
+  function generateNewPattern() {
+    if (typeof SeamPatterns === "undefined") return null;
+    const pattern = SeamPatterns.generatePattern(state.currentLevel);
+    setControlFeedback(
+      `New ${pattern.difficulty} pattern #${pattern.id}: ${pattern.name} (${pattern.steps.length} steps).`
+    );
+    syncStateUI();
+    draw();
+    return pattern;
   }
 
   function returnToMenu() {
@@ -599,6 +621,7 @@ const RhythmGame = (() => {
     resizeCanvas,
     startLevel,
     restartLevel,
+    generateNewPattern,
     returnToMenu,
     togglePause,
     windLeft,
