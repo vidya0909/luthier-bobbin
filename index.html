@@ -73,92 +73,20 @@
          ===================================================== -->
     <section
       id="levelSelectScreen"
-      class="workshop-card screen"
+      class="workshop-card workshop-card-wide screen"
       aria-labelledby="levelSelectTitle"
       hidden
     >
       <header class="screen-header">
         <h2 id="levelSelectTitle" class="screen-title">Level Selection</h2>
-        <p class="screen-subtitle">Choose a workshop bench to practice your winding rhythm.</p>
+        <p class="screen-subtitle">Progress through all 10 acoustic workshop benches from Beginner to Ultimate.</p>
       </header>
 
-      <div class="levels-grid">
-        <!-- Level 1 Card -->
-        <article class="level-card" data-level="1" tabindex="0">
-          <div class="level-illustration" aria-hidden="true">
-            <!-- Single Bobbin Illustration -->
-            <svg width="110" height="84" viewBox="0 0 110 84" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 68H98" stroke="#7A4E2D" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round" />
-              <rect x="34" y="14" width="42" height="8" rx="4" fill="#E6B34B" />
-              <rect x="34" y="52" width="42" height="8" rx="4" fill="#E6B34B" />
-              <rect x="40" y="22" width="30" height="30" rx="3" fill="#D96B27" />
-              <line x1="40" y1="28" x2="70" y2="28" stroke="#F7CF73" stroke-width="2" />
-              <line x1="40" y1="35" x2="70" y2="35" stroke="#F7CF73" stroke-width="2" />
-              <line x1="40" y1="42" x2="70" y2="42" stroke="#F7CF73" stroke-width="2" />
-              <line x1="40" y1="48" x2="70" y2="48" stroke="#F7CF73" stroke-width="2" />
-              <path d="M70 40C82 40 85 56 96 68" stroke="#F7CF73" stroke-width="2.5" stroke-linecap="round" />
-            </svg>
-          </div>
-
-          <div class="level-meta">
-            <span class="level-tag">Level 1</span>
-            <span class="difficulty-badge difficulty-easy">Easy</span>
-          </div>
-
-          <h3 class="level-name">Guided Workshop</h3>
-          <p class="level-desc">
-            Practice winding thread using one bobbin and complete simple seam patterns.
-          </p>
-
-          <button type="button" class="btn-workshop btn-primary play-level-btn" data-level="1">
-            Play Level 1
-          </button>
-        </article>
-
-        <!-- Level 2 Card -->
-        <article class="level-card" data-level="2" tabindex="0">
-          <div class="level-illustration" aria-hidden="true">
-            <!-- Dual Bobbin Illustration -->
-            <svg width="130" height="84" viewBox="0 0 130 84" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M10 68H58" stroke="#7A4E2D" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />
-              <path d="M72 68H120" stroke="#7A4E2D" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />
-              <line x1="65" y1="10" x2="65" y2="74" stroke="#E6B34B" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.65" />
-
-              <!-- Left Bobbin (Gold) -->
-              <rect x="18" y="16" width="32" height="7" rx="3.5" fill="#E6B34B" />
-              <rect x="18" y="48" width="32" height="7" rx="3.5" fill="#E6B34B" />
-              <rect x="23" y="23" width="22" height="25" rx="2" fill="#C88A2B" />
-              <line x1="23" y1="29" x2="45" y2="29" stroke="#FDF3E7" stroke-width="1.8" />
-              <line x1="23" y1="35" x2="45" y2="35" stroke="#FDF3E7" stroke-width="1.8" />
-              <line x1="23" y1="41" x2="45" y2="41" stroke="#FDF3E7" stroke-width="1.8" />
-              <path d="M45 38C52 38 50 56 42 68" stroke="#F7CF73" stroke-width="2" stroke-linecap="round" />
-
-              <!-- Right Bobbin (Burnt Orange) -->
-              <rect x="80" y="16" width="32" height="7" rx="3.5" fill="#E6B34B" />
-              <rect x="80" y="48" width="32" height="7" rx="3.5" fill="#E6B34B" />
-              <rect x="85" y="23" width="22" height="25" rx="2" fill="#D96B27" />
-              <line x1="85" y1="29" x2="107" y2="29" stroke="#F7CF73" stroke-width="1.8" />
-              <line x1="85" y1="35" x2="107" y2="35" stroke="#F7CF73" stroke-width="1.8" />
-              <line x1="85" y1="41" x2="107" y2="41" stroke="#F7CF73" stroke-width="1.8" />
-              <path d="M85 38C78 38 80 56 88 68" stroke="#EC7D34" stroke-width="2" stroke-linecap="round" />
-            </svg>
-          </div>
-
-          <div class="level-meta">
-            <span class="level-tag">Level 2</span>
-            <span class="difficulty-badge difficulty-medium">Medium</span>
-          </div>
-
-          <h3 class="level-name">Dual Bobbin Challenge</h3>
-          <p class="level-desc">
-            Complete seam patterns using two bobbins across split workshop lanes.
-          </p>
-
-          <button type="button" class="btn-workshop btn-primary play-level-btn" data-level="2">
-            Play Level 2
-          </button>
-        </article>
+      <div id="levelProgressSummary" class="level-progress-summary" aria-live="polite">
+        Completed: 0 / 10 • Unlocked: Level 1 • Total Best Score: 0
       </div>
+
+      <div id="levelsGrid" class="levels-grid levels-grid-10"></div>
 
       <div class="screen-actions">
         <button type="button" class="btn-workshop btn-secondary back-to-menu-btn">
@@ -275,6 +203,28 @@
           </label>
         </div>
 
+        <div class="setting-row setting-toggle-row">
+          <div>
+            <span class="setting-label">Workshop Progress</span>
+            <p id="progressSummarySetting" class="setting-helper">Reset unlocked levels and saved high scores.</p>
+          </div>
+          <button type="button" id="resetProgressBtn" class="btn-workshop btn-secondary">
+            Reset Progress
+          </button>
+        </div>
+
+        <div id="resetConfirmBox" class="reset-confirm-box" hidden>
+          <p class="reset-confirm-text">Are you sure you want to reset all level progress and best scores?</p>
+          <div class="reset-confirm-actions">
+            <button type="button" id="confirmResetProgressBtn" class="btn-workshop btn-primary">
+              Confirm Reset
+            </button>
+            <button type="button" id="cancelResetProgressBtn" class="btn-workshop btn-secondary">
+              Cancel
+            </button>
+          </div>
+        </div>
+
         <p id="settingsStatus" class="settings-status" aria-live="polite">
           Preferences are saved locally for this workshop session.
         </p>
@@ -305,14 +255,8 @@
           </p>
         </div>
 
-        <div class="state-controls" aria-label="Canvas State Controls">
-          <span id="canvasStateBadge" class="demo-badge">State: PLAYING</span>
-          <div class="state-btn-group">
-            <button type="button" class="state-pill-btn" data-state-btn="playing">Playing</button>
-            <button type="button" class="state-pill-btn" data-state-btn="paused">Pause</button>
-            <button type="button" class="state-pill-btn" data-state-btn="won">Won</button>
-            <button type="button" class="state-pill-btn" data-state-btn="gameOver">Game Over</button>
-          </div>
+        <div class="level-header-badge">
+          <span id="hudObjectiveBadge" class="demo-badge">Objective: 0 / 4 Seams</span>
         </div>
       </header>
 
@@ -354,6 +298,11 @@
           <div class="hud-meter-track" aria-hidden="true">
             <div id="hudTensionFill" class="hud-meter-fill is-normal" style="width: 0%;"></div>
           </div>
+        </div>
+
+        <div class="hud-cell">
+          <span class="hud-label">Objective</span>
+          <strong id="hudObjective" class="hud-value hud-mono">0 / 4</strong>
         </div>
 
         <div class="hud-cell hud-cell-pattern">
@@ -409,13 +358,16 @@
             </div>
 
             <div class="result-actions">
+              <button type="button" id="resultNextLevelBtn" class="btn-workshop btn-primary" hidden>
+                Next Level
+              </button>
               <button type="button" id="resultRetryBtn" class="btn-workshop btn-secondary">
-                Play Again
+                Replay Level
               </button>
               <button type="button" id="resultLevelSelectBtn" class="btn-workshop btn-secondary">
                 Level Selection
               </button>
-              <button type="button" id="resultMainMenuBtn" class="btn-workshop btn-primary back-to-menu-btn">
+              <button type="button" id="resultMainMenuBtn" class="btn-workshop btn-secondary back-to-menu-btn">
                 Main Menu
               </button>
             </div>
@@ -423,19 +375,14 @@
         </div>
       </div>
 
-      <!-- Phase 7 & 8: Animation, Interactive Winding, and Color Controls -->
-      <div class="anim-controls-bar" aria-label="Game and Animation Controls">
+      <!-- Organized Bottom Workshop Control Panel -->
+      <div class="anim-controls-bar" aria-label="Workshop Controls">
         <div class="anim-btn-group">
           <button type="button" id="windLeftBtn" class="state-pill-btn" title="Wind Left (A or Left Arrow)">← Wind Left</button>
           <button type="button" id="windRightBtn" class="state-pill-btn" title="Wind Right (D or Right Arrow)">Wind Right →</button>
           <button type="button" id="confirmActionBtn" class="state-pill-btn" title="Confirm Action (Space)">Confirm</button>
           <button type="button" id="releaseTensionBtn" class="state-pill-btn" title="Release String Tension (T or Space when High/Critical)">Release Tension</button>
-          <button type="button" id="restartLevelBtn" class="state-pill-btn" title="Restart Current Level (R)">Restart</button>
           <button type="button" id="newPatternBtn" class="state-pill-btn" title="Generate New Seam Pattern">New Pattern</button>
-          <button type="button" id="animStartBtn" class="state-pill-btn">Start</button>
-          <button type="button" id="animStopBtn" class="state-pill-btn">Stop</button>
-          <button type="button" id="animResetBtn" class="state-pill-btn">Reset</button>
-          <span id="animStatusBadge" class="demo-badge">Winding: Active (0%)</span>
         </div>
 
         <div class="color-swatch-group" aria-label="Thread Colors">
@@ -454,7 +401,7 @@
           <span><kbd>A</kbd>/<kbd>←</kbd> Wind Left</span>
           <span><kbd>D</kbd>/<kbd>→</kbd> Wind Right</span>
           <span><kbd>Space</kbd> Confirm</span>
-          <span><kbd>1</kbd>/<kbd>2</kbd> Bobbin (Lv 2)</span>
+          <span><kbd>1</kbd>/<kbd>2</kbd> Bobbin (Lv 2–10)</span>
           <span><kbd>T</kbd> Release Tension</span>
           <span><kbd>R</kbd> Restart</span>
           <span><kbd>Click</kbd> Select Bobbin</span>
@@ -476,6 +423,8 @@
   </main>
 
   <!-- 2D Bobbin/Spool graphics, Workshop environment, Thread animation, Canvas engine, and Input controls -->
+  <script src="level-config.js"></script>
+  <script src="progress-manager.js"></script>
   <script src="bobbin-graphics.js"></script>
   <script src="workshop-bg.js"></script>
   <script src="thread-anim.js"></script>

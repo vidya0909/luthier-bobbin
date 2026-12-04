@@ -29,6 +29,9 @@ const GameTimer = (() => {
   };
 
   function getDurationForLevel(levelNumber) {
+    if (typeof LevelConfig !== "undefined") {
+      return LevelConfig.getLevel(levelNumber).startingTimer;
+    }
     return LEVEL_DURATIONS[levelNumber] || LEVEL_DURATIONS[1];
   }
 
@@ -36,7 +39,12 @@ const GameTimer = (() => {
    * Initializes and starts the timer for the given level.
    */
   function startForLevel(levelNumber = 1) {
-    const level = levelNumber === 2 ? 2 : 1;
+    const level =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.clampLevelNumber(levelNumber)
+        : levelNumber === 2
+        ? 2
+        : 1;
     const duration = getDurationForLevel(level);
 
     state.level = level;
@@ -190,11 +198,13 @@ const GameTimer = (() => {
 
       ctx.fillStyle = "#f7cf73";
       ctx.font = "bold 14px Georgia, serif";
-      ctx.fillText(
-        levelNumber === 2 ? "LEVEL 2 • MEDIUM" : "LEVEL 1 • EASY",
-        42,
-        47
-      );
+      const levelText =
+        typeof LevelConfig !== "undefined"
+          ? `LEVEL ${levelNumber} • ${LevelConfig.getLevel(levelNumber).difficulty.toUpperCase()}`
+          : levelNumber === 2
+          ? "LEVEL 2 • MEDIUM"
+          : "LEVEL 1 • EASY";
+      ctx.fillText(levelText, 42, 47);
     }
 
     // Center HUD Slot: Countdown Timer + Progress Bar

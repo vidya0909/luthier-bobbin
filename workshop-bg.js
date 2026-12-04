@@ -402,10 +402,13 @@ const WorkshopEnvironment = (() => {
     ctx.fillStyle = PALETTE.brassBright;
     ctx.font = "600 11px Georgia, serif";
     ctx.textAlign = "center";
-    const plaqueText =
-      levelNumber === 2
-        ? "LEVEL 2  •  DUAL BOBBINS (2)"
-        : "LEVEL 1  •  GUIDED WORKSHOP (1 BOBBIN)";
+    const isDual =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.isDualBobbin(levelNumber)
+        : levelNumber >= 2;
+    const plaqueText = isDual
+      ? `LEVEL ${levelNumber}  •  DUAL BOBBINS (2)`
+      : "LEVEL 1  •  GUIDED WORKSHOP (1 BOBBIN)";
     ctx.fillText(plaqueText, 480, topY + 37);
 
     // Draw workbench decorations, stands, and bobbins via BobbinGraphics
@@ -449,6 +452,114 @@ const WorkshopEnvironment = (() => {
     vignette.addColorStop(1, "rgba(12, 6, 3, 0.42)");
     ctx.fillStyle = vignette;
     ctx.fillRect(0, 72, width, height - 72);
+  }
+
+  function drawLevelAtmosphere(ctx, width, height, levelNumber) {
+    const lvl = Math.max(1, Math.min(10, Math.floor(Number(levelNumber) || 1)));
+    ctx.save();
+
+    if (lvl === 1) {
+      // Calm beginner workshop: soft centered amber spotlight
+      const glow = ctx.createRadialGradient(width / 2, 290, 20, width / 2, 290, 170);
+      glow.addColorStop(0, "rgba(247, 207, 115, 0.09)");
+      glow.addColorStop(1, "rgba(247, 207, 115, 0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(260, 140, 440, 250);
+    } else if (lvl === 2) {
+      // Dual-bobbin lane accents
+      ctx.fillStyle = "rgba(230, 179, 75, 0.06)";
+      ctx.fillRect(320, 220, 130, 120);
+      ctx.fillStyle = "rgba(217, 107, 39, 0.06)";
+      ctx.fillRect(510, 220, 130, 120);
+    } else if (lvl === 3) {
+      // Decorative braided thread garland under top beam
+      ctx.strokeStyle = "#d96b27";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      for (let x = 210; x <= 750; x += 60) {
+        ctx.moveTo(x, 76);
+        ctx.quadraticCurveTo(x + 30, 96, x + 60, 76);
+      }
+      ctx.stroke();
+    } else if (lvl === 4) {
+      // Speed challenge brass chevrons along upper beam
+      ctx.strokeStyle = "rgba(247, 207, 115, 0.45)";
+      ctx.lineWidth = 2;
+      for (let x = 250; x <= 700; x += 50) {
+        ctx.beginPath();
+        ctx.moveTo(x, 82);
+        ctx.lineTo(x + 8, 88);
+        ctx.lineTo(x, 94);
+        ctx.stroke();
+      }
+    } else if (lvl === 5) {
+      // Pattern expert inlaid geometric ruler ticks
+      ctx.strokeStyle = "rgba(230, 179, 75, 0.35)";
+      ctx.lineWidth = 1.5;
+      for (let x = 230; x <= 730; x += 25) {
+        ctx.beginPath();
+        ctx.moveTo(x, 342);
+        ctx.lineTo(x, x % 50 === 0 ? 352 : 347);
+        ctx.stroke();
+      }
+    } else if (lvl === 6) {
+      // Tension control brass dial ornament on back wall
+      ctx.strokeStyle = "rgba(230, 179, 75, 0.42)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(width / 2, 162, 22, Math.PI, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(width / 2, 162);
+      ctx.lineTo(width / 2 + 12, 148);
+      ctx.stroke();
+    } else if (lvl === 7) {
+      // Rapid winding golden motion-streak arcs
+      ctx.strokeStyle = "rgba(247, 207, 115, 0.28)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.arc(385, 292, 54 + i * 10, -0.5, 0.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(575, 292, 54 + i * 10, Math.PI - 0.5, Math.PI + 0.5);
+        ctx.stroke();
+      }
+    } else if (lvl === 8) {
+      // Precision workshop subtle bench grid lines
+      ctx.strokeStyle = "rgba(253, 243, 231, 0.14)";
+      ctx.lineWidth = 1;
+      for (let x = 260; x <= 700; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 344);
+        ctx.lineTo(x, 378);
+        ctx.stroke();
+      }
+    } else if (lvl === 9) {
+      // Master artisan diamond crest & warm lantern halos
+      ctx.strokeStyle = "rgba(247, 207, 115, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(width / 2, 140);
+      ctx.lineTo(width / 2 + 20, 160);
+      ctx.lineTo(width / 2, 180);
+      ctx.lineTo(width / 2 - 20, 160);
+      ctx.closePath();
+      ctx.stroke();
+    } else if (lvl === 10) {
+      // Ultimate rhythm challenge: radiant golden halo & premium border filigree
+      const halo = ctx.createRadialGradient(width / 2, 250, 30, width / 2, 250, 290);
+      halo.addColorStop(0, "rgba(247, 207, 115, 0.14)");
+      halo.addColorStop(1, "rgba(247, 207, 115, 0)");
+      ctx.fillStyle = halo;
+      ctx.fillRect(190, 76, 580, 340);
+
+      ctx.strokeStyle = "rgba(247, 207, 115, 0.65)";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(10, 76, width - 20, height - 86);
+    }
+
+    ctx.restore();
   }
 
   /**
@@ -529,7 +640,8 @@ const WorkshopEnvironment = (() => {
     ]);
     drawWorkshopTools(ctx);
 
-    // 8. Central wooden workbench + bobbin stands + bobbins
+    // 8. Level-specific workshop atmosphere & central wooden workbench
+    drawLevelAtmosphere(ctx, width, height, levelNumber);
     drawWorkbench(ctx, levelNumber, animSnapshot, spoolSnapshot);
 
     // 9. Cozy magical motes & subtle framing shadow

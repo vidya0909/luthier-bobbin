@@ -86,8 +86,12 @@ const PatternMatcher = (() => {
       };
     }
 
+    const isDual =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.isDualBobbin(state.level)
+        : state.level === 2;
     const normalizedDir = direction === "L" ? "L" : "R";
-    const normalizedBobbin = state.level === 2 ? (bobbin === 2 ? 2 : 1) : 1;
+    const normalizedBobbin = isDual ? (bobbin === 2 ? 2 : 1) : 1;
     const expected = state.requiredSequence[state.currentIndex];
 
     const isMatch =
@@ -121,7 +125,7 @@ const PatternMatcher = (() => {
       }
 
       state.feedbackType = "correct";
-      state.feedbackMessage = `Good! Step ${state.currentIndex}/${state.requiredSequence.length} matched (${expected.symbol} ${expected.label}${state.level === 2 ? ` on B${expected.bobbin}` : ""}).`;
+      state.feedbackMessage = `Good! Step ${state.currentIndex}/${state.requiredSequence.length} matched (${expected.symbol} ${expected.label}${isDual ? ` on B${expected.bobbin}` : ""}).`;
       state.feedbackTimer = 0.65;
 
       return {
@@ -136,13 +140,13 @@ const PatternMatcher = (() => {
 
     // Incorrect input: reset the current input sequence back to step 0
     const wrongBobbin =
-      state.level === 2 &&
+      isDual &&
       expected &&
       normalizedDir === expected.direction &&
       normalizedBobbin !== expected.bobbin;
 
     const expectedLabel = expected
-      ? `${expected.symbol} ${expected.label}${state.level === 2 ? ` on B${expected.bobbin}` : ""}`
+      ? `${expected.symbol} ${expected.label}${isDual ? ` on B${expected.bobbin}` : ""}`
       : "";
 
     state.recordedInputs = [];

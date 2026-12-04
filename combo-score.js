@@ -43,12 +43,29 @@ const ComboSystem = (() => {
     patternsCompleted: 0,
     totalBonusTimeGranted: 0,
     lastPointsAwarded: 0,
+    lastAccuracyBonus: 0,
     lastBonusGranted: 0,
+    mistakesInPattern: 0,
     milestoneText: "",
     milestoneTimer: 0
   };
 
   function getRules(levelNumber = state.level) {
+    if (typeof LevelConfig !== "undefined") {
+      const cfg = LevelConfig.getLevel(levelNumber);
+      const isDual = cfg.bobbins === 2;
+      return {
+        basePoints: Math.round(100 * cfg.scoreMultiplier),
+        pointsPerStep: isDual ? 25 : 20,
+        comboStepBonus: Math.round(50 * cfg.scoreMultiplier),
+        maxComboBonusSteps: 5,
+        milestoneInterval: 2,
+        bonusSecondsPerMilestone: isDual ? 6 : 5,
+        maxTotalBonusSeconds: isDual ? 20 : 15,
+        targetPatterns: cfg.patternsToComplete,
+        accuracyBonus: cfg.accuracyBonus || 0
+      };
+    }
     return LEVEL_RULES[levelNumber === 2 ? 2 : 1];
   }
 
@@ -56,14 +73,21 @@ const ComboSystem = (() => {
    * Resets score, combo streaks, and bonus-time budget for a fresh level start/restart.
    */
   function resetForLevel(levelNumber = 1) {
-    state.level = levelNumber === 2 ? 2 : 1;
+    state.level =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.clampLevelNumber(levelNumber)
+        : levelNumber === 2
+        ? 2
+        : 1;
     state.score = 0;
     state.currentCombo = 0;
     state.highestCombo = 0;
     state.patternsCompleted = 0;
     state.totalBonusTimeGranted = 0;
     state.lastPointsAwarded = 0;
+    state.lastAccuracyBonus = 0;
     state.lastBonusGranted = 0;
+    state.mistakesInPattern = 0;
     state.milestoneText = "";
     state.milestoneTimer = 0;
   }
@@ -72,7 +96,12 @@ const ComboSystem = (() => {
    * Increases combo, awards score, and checks balanced milestone bonus time.
    */
   function onPatternCompleted(levelNumber = state.level, stepCount = 4, grantBonusFn = null) {
-    const level = levelNumber === 2 ? 2 : 1;
+    const level =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.clampLevelNumber(levelNumber)
+        : levelNumber === 2
+        ? 2
+        : 1;
     const rules = getRules(level);
 
     state.currentCombo += 1;
@@ -82,10 +111,16 @@ const ComboSystem = (() => {
     }
 
     const comboSteps = Math.min(state.currentCombo - 1, rules.maxComboBonusSteps);
+    const accuracyBonus = state.mistakesInPattern === 0 ? rules.accuracyBonus || 0 : 0;
     const pointsAwarded =
-      rules.basePoints + stepCount * rules.pointsPerStep + comboSteps * rules.comboStepBonus;
+      rules.basePoints +
+      stepCount * rules.pointsPerStep +
+      comboSteps * rules.comboStepBonus +
+      accuracyBonus;
     state.score += pointsAwarded;
     state.lastPointsAwarded = pointsAwarded;
+    state.lastAccuracyBonus = accuracyBonus;
+    state.mistakesInPattern = 0;
 
     // Check combo milestone for balanced bonus time
     let bonusGranted = 0;
@@ -148,6 +183,7 @@ const ComboSystem = (() => {
   function onMistake() {
     const previousCombo = state.currentCombo;
     state.currentCombo = 0;
+    state.mistakesInPattern += 1;
     state.lastBonusGranted = 0;
     state.milestoneText = "";
     state.milestoneTimer = 0;

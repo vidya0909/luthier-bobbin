@@ -32,8 +32,28 @@ const RhythmGame = (() => {
     elapsedInState: 0,
     autoNextTimer: 0,
     lastControlFeedback: "Ready — use A/D, Arrows, 1/2, Space, R, or click a bobbin.",
+    rewardRecordedForRun: false,
     isInitialized: false
   };
+
+  function getLevelCfg(levelNumber = state.currentLevel) {
+    if (typeof LevelConfig !== "undefined") {
+      return LevelConfig.getLevel(levelNumber);
+    }
+    const isL2 = levelNumber === 2;
+    return {
+      level: isL2 ? 2 : 1,
+      name: isL2 ? "Dual Bobbin Challenge" : "Guided Workshop",
+      difficulty: isL2 ? "Medium" : "Easy",
+      bobbins: isL2 ? 2 : 1,
+      autoNextDelay: isL2 ? 0.85 : 1.0,
+      patternsToComplete: isL2 ? 5 : 4
+    };
+  }
+
+  function isDualBobbinLevel(levelNumber = state.currentLevel) {
+    return getLevelCfg(levelNumber).bobbins === 2;
+  }
 
   const fxState = {
     successPulseTimer: 0,
@@ -271,8 +291,7 @@ const RhythmGame = (() => {
             if (comboRes.levelCompleted) {
               levelCompleted = true;
             } else {
-              // Level 2 advances faster (0.85s) than Level 1 (1.0s) for tighter pacing
-              state.autoNextTimer = state.currentLevel === 2 ? 0.85 : 1.0;
+              state.autoNextTimer = getLevelCfg().autoNextDelay || 0.85;
             }
           } else if (matchResult.status === "incorrect") {
             const mistakeCombo = ComboSystem.onMistake();
@@ -309,8 +328,9 @@ const RhythmGame = (() => {
         }
       } else {
         const arrow = directionCode === "L" ? "Left (←)" : "Right (→)";
-        message =
-          state.currentLevel === 2 ? `Winding Bobbin ${activeId} ${arrow}` : `Winding Bobbin ${arrow}`;
+        message = isDualBobbinLevel()
+          ? `Winding Bobbin ${activeId} ${arrow}`
+          : `Winding Bobbin ${arrow}`;
       }
 
       if (typeof SpoolManager !== "undefined") {
@@ -367,7 +387,7 @@ const RhythmGame = (() => {
     if (state.gameState !== GAME_STATES.PLAYING) return;
     if (typeof ThreadAnimation === "undefined") return;
 
-    if (state.currentLevel !== 2) {
+    if (!isDualBobbinLevel()) {
       ThreadAnimation.selectBobbin(1, 1);
       setControlFeedback(
         bobbinNumber === 2
@@ -375,7 +395,7 @@ const RhythmGame = (() => {
           : "Selected Workshop Bobbin."
       );
     } else {
-      const selected = ThreadAnimation.selectBobbin(bobbinNumber, 2);
+      const selected = ThreadAnimation.selectBobbin(bobbinNumber, state.currentLevel);
       setControlFeedback(
         selected === 1
           ? "Selected Left Bobbin (Bobbin 1)."
@@ -423,7 +443,7 @@ const RhythmGame = (() => {
       ThreadAnimation.triggerConfirm();
       const activeId = ThreadAnimation.getSelectedBobbin();
       setControlFeedback(
-        state.currentLevel === 2
+        isDualBobbinLevel()
           ? `Action confirmed on Bobbin ${activeId}!`
           : "Action confirmed on Workshop Bobbin!"
       );
@@ -470,7 +490,7 @@ const RhythmGame = (() => {
   function hitTestBobbin(logicalX, logicalY) {
     if (logicalY < 236 || logicalY > 360) return null;
 
-    if (state.currentLevel === 2) {
+    if (isDualBobbinLevel()) {
       if (logicalX >= 338 && logicalX <= 432) return 1;
       if (logicalX >= 528 && logicalX <= 622) return 2;
       return null;
@@ -499,6 +519,22 @@ const RhythmGame = (() => {
     state.elapsedInState = 0;
 
     if (nextState === GAME_STATES.WON && prevState !== GAME_STATES.WON) {
+      if (!state.rewardRecordedForRun && typeof ProgressManager !== "undefined") {
+        state.rewardRecordedForRun = true;
+        const cSnap = typeof ComboSystem !== "undefined" ? ComboSystem.getSnapshot() : null;
+        ProgressManager.recordLevelCompletion(
+          state.currentLevel,
+          cSnap ? cSnap.score : 0,
+          cSnap ? cSnap.highestCombo : 0
+        );
+        if (typeof window !== "undefined" && typeof window.renderLevelSelection === "function") {
+          window.renderLevelSelection();
+        }
+      }
+      if (state.currentLevel === 10) {
+        fxState.comboBurstTimer = 1.4;
+        fxState.comboBurstLabel = "ALL 10 LEVELS MASTERED!";
+      }
       if (typeof SoundFX !== "undefined") {
         SoundFX.playVictory();
       }
@@ -571,7 +607,7 @@ const RhythmGame = (() => {
 
       if (animBadge) {
         const pct = Math.round(anim.progress * 100);
-        const bobbinTag = state.currentLevel === 2 ? `B${anim.selectedBobbin} ` : "";
+        const bobbinTag = isDualBobbinLevel() ? `B${anim.selectedBobbin} ` : "";
         if (state.gameState !== GAME_STATES.PLAYING && anim.running) {
           animBadge.textContent = `${bobbinTag}Winding: Paused (${pct}%)`;
         } else {
@@ -615,12 +651,15 @@ const RhythmGame = (() => {
     const tensionEl = document.getElementById("hudTension");
     const tensionFillEl = document.getElementById("hudTensionFill");
     const patternEl = document.getElementById("hudPattern");
+    const objectiveEl = document.getElementById("hudObjective");
+    const objectiveBadgeEl = document.getElementById("hudObjectiveBadge");
     const bobbinCell = document.getElementById("hudBobbinCell");
     const bobbinEl = document.getElementById("hudBobbin");
     const pauseBtn = document.getElementById("hudPauseBtn");
 
     if (levelEl) {
-      levelEl.textContent = state.currentLevel === 2 ? "Lv 2 • Medium" : "Lv 1 • Easy";
+      const cfg = getLevelCfg();
+      levelEl.textContent = `Lv ${cfg.level} • ${cfg.name} (${cfg.difficulty})`;
     }
 
     if (timeEl && typeof GameTimer !== "undefined") {
@@ -635,11 +674,16 @@ const RhythmGame = (() => {
       if (scoreEl) scoreEl.textContent = String(c.score);
       if (comboEl) comboEl.textContent = `${c.currentCombo}x`;
       if (bestEl) bestEl.textContent = `${c.highestCombo}x`;
+      const target = c.targetPatterns || getLevelCfg().patternsToComplete;
+      if (objectiveEl) objectiveEl.textContent = `${c.patternsCompleted} / ${target}`;
+      if (objectiveBadgeEl) {
+        objectiveBadgeEl.textContent = `Objective: ${c.patternsCompleted} / ${target} Seams`;
+      }
     }
 
     if (spoolEl && typeof SpoolManager !== "undefined") {
       const s = SpoolManager.getSnapshot();
-      if (state.currentLevel === 2) {
+      if (isDualBobbinLevel()) {
         spoolEl.textContent = `S1:${s.spools[1].remaining} • S2:${s.spools[2].remaining}`;
         const anyEmpty = s.spools[1].empty || s.spools[2].empty;
         const anyLow = s.spools[1].low || s.spools[2].low;
@@ -669,8 +713,9 @@ const RhythmGame = (() => {
       const pat = SeamPatterns.getCurrentPattern();
       const m = typeof PatternMatcher !== "undefined" ? PatternMatcher.getSnapshot() : null;
       if (pat) {
+        const isDualPat = isDualBobbinLevel(pat.level);
         const arrows = pat.steps
-          .map((st) => (pat.level === 2 ? `B${st.bobbin}${st.symbol}` : st.symbol))
+          .map((st) => (isDualPat ? `B${st.bobbin}${st.symbol}` : st.symbol))
           .join(" ");
         const progress = m
           ? m.isCompleted
@@ -682,7 +727,7 @@ const RhythmGame = (() => {
     }
 
     if (bobbinCell) {
-      bobbinCell.hidden = state.currentLevel !== 2;
+      bobbinCell.hidden = !isDualBobbinLevel();
     }
     if (bobbinEl && typeof ThreadAnimation !== "undefined") {
       const activeBobbin = ThreadAnimation.getSelectedBobbin();
@@ -723,27 +768,44 @@ const RhythmGame = (() => {
     const bestEl = document.getElementById("resultBestCombo");
     const timeEl = document.getElementById("resultTimeLeft");
     const retryBtn = document.getElementById("resultRetryBtn");
+    const nextLevelBtn = document.getElementById("resultNextLevelBtn");
+    const totalLevels = typeof LevelConfig !== "undefined" ? LevelConfig.TOTAL_LEVELS : 10;
+    const isFinalVictory = isWon && state.currentLevel >= totalLevels;
 
     if (card) {
       card.classList.toggle("is-win", isWon);
       card.classList.toggle("is-gameover", isGameOver);
+      card.classList.toggle("is-final-victory", isFinalVictory);
     }
 
     const comboSnap = typeof ComboSystem !== "undefined" ? ComboSystem.getSnapshot() : null;
     const timerSnap = typeof GameTimer !== "undefined" ? GameTimer.getSnapshot() : null;
 
     if (badge) {
-      badge.textContent = isWon ? `LEVEL ${state.currentLevel} COMPLETE` : "GAME OVER";
+      badge.textContent = isFinalVictory
+        ? "ALL 10 LEVELS MASTERED!"
+        : isWon
+        ? `LEVEL ${state.currentLevel} COMPLETE`
+        : "GAME OVER";
     }
     if (title) {
-      title.textContent = isWon ? "Workshop Mastered!" : "Workshop Interrupted";
+      title.textContent = isFinalVictory
+        ? "Grand Master Luthier!"
+        : isWon
+        ? "Workshop Mastered!"
+        : "Workshop Interrupted";
     }
     if (subtitle) {
-      if (isWon) {
+      if (isFinalVictory) {
         subtitle.textContent =
-          state.currentLevel === 2
-            ? "You mastered all 5 dual-bobbin seam patterns!"
-            : "You completed all 4 guided seam patterns!";
+          "Congratulations! You completed all 10 acoustic workshop challenges!";
+      } else if (isWon) {
+        const count = comboSnap ? comboSnap.patternsCompleted : getLevelCfg().patternsToComplete;
+        const nextUnlockText =
+          state.currentLevel < totalLevels
+            ? ` Level ${state.currentLevel + 1} is now unlocked!`
+            : "";
+        subtitle.textContent = `You completed all ${count} seam patterns!${nextUnlockText}`;
       } else if (typeof TensionSystem !== "undefined" && TensionSystem.hasCriticalFailure()) {
         subtitle.textContent = "String snapped under critical tension!";
       } else if (typeof SpoolManager !== "undefined" && SpoolManager.hasDepletedGameOver()) {
@@ -762,7 +824,15 @@ const RhythmGame = (() => {
     }
     if (bestEl) bestEl.textContent = comboSnap ? `${comboSnap.highestCombo}x` : "0x";
     if (timeEl) timeEl.textContent = timerSnap ? timerSnap.formatted : "0:00";
-    if (retryBtn) retryBtn.textContent = isWon ? "Play Again" : "Retry Level";
+    if (retryBtn) retryBtn.textContent = isWon ? "Replay Level" : "Retry Level";
+    if (nextLevelBtn) {
+      const canAdvance =
+        isWon &&
+        state.currentLevel < totalLevels &&
+        (typeof ProgressManager === "undefined" ||
+          ProgressManager.isLevelUnlocked(state.currentLevel + 1));
+      nextLevelBtn.hidden = !canAdvance;
+    }
   }
 
   function startAnimation() {
@@ -944,19 +1014,6 @@ const RhythmGame = (() => {
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     }
 
-    if (typeof TensionSystem !== "undefined") {
-      TensionSystem.drawHud(ctx, LOGICAL_WIDTH, state.currentLevel);
-    }
-    if (typeof GameTimer !== "undefined") {
-      GameTimer.drawHud(ctx, LOGICAL_WIDTH, state.currentLevel, state.gameState);
-    }
-    if (typeof SpoolManager !== "undefined") {
-      SpoolManager.drawHud(ctx, LOGICAL_WIDTH, state.currentLevel);
-    }
-    if (typeof ComboSystem !== "undefined") {
-      ComboSystem.drawHud(ctx, LOGICAL_WIDTH, tensionSnapshot);
-    }
-
     if (typeof ThreadAnimation !== "undefined") {
       ThreadAnimation.draw(ctx, state.currentLevel, 344, tensionSnapshot);
     }
@@ -964,17 +1021,16 @@ const RhythmGame = (() => {
     const showMilestoneBanner =
       typeof ComboSystem !== "undefined" && ComboSystem.hasActiveMilestone();
 
-    if ((!tensionSnapshot || tensionSnapshot.status === "normal") && !showMilestoneBanner) {
-      const levelLabel = state.levelInfo.title
-        ? `Level ${state.currentLevel}: ${state.levelInfo.title}`
-        : `Level ${state.currentLevel}`;
-
-      ctx.save();
-      ctx.fillStyle = "rgba(253, 243, 231, 0.85)";
-      ctx.font = "600 17px Georgia, serif";
-      ctx.textAlign = "center";
-      ctx.fillText(levelLabel, LOGICAL_WIDTH / 2, 102);
-      ctx.restore();
+    if (showMilestoneBanner && typeof ComboSystem !== "undefined") {
+      const cSnap = ComboSystem.getSnapshot();
+      if (cSnap && cSnap.milestoneText) {
+        ctx.save();
+        ctx.fillStyle = "#f7cf73";
+        ctx.font = "bold 16px Georgia, serif";
+        ctx.textAlign = "center";
+        ctx.fillText(cSnap.milestoneText, LOGICAL_WIDTH / 2, 52);
+        ctx.restore();
+      }
     }
 
     const matchSnapshot =
@@ -1112,7 +1168,7 @@ const RhythmGame = (() => {
       const animBadge = document.getElementById("animStatusBadge");
       if (animBadge) {
         const anim = ThreadAnimation.getSnapshot();
-        const bobbinTag = state.currentLevel === 2 ? `B${anim.selectedBobbin} ` : "";
+        const bobbinTag = isDualBobbinLevel() ? `B${anim.selectedBobbin} ` : "";
         animBadge.textContent = `${bobbinTag}Winding: Active (${Math.round(anim.progress * 100)}%)`;
       }
     }
@@ -1136,13 +1192,22 @@ const RhythmGame = (() => {
   }
 
   function startLevel(levelNumber = 1, levelInfo = {}) {
-    if (!initCanvas()) return;
+    const targetLevel =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.clampLevelNumber(levelNumber)
+        : levelNumber;
+    if (typeof ProgressManager !== "undefined" && !ProgressManager.isLevelUnlocked(targetLevel)) {
+      return false;
+    }
+    if (!initCanvas()) return false;
     stopLoop();
 
-    state.currentLevel = levelNumber;
-    state.levelInfo = levelInfo;
+    const cfg = getLevelCfg(targetLevel);
+    state.currentLevel = targetLevel;
+    state.levelInfo = levelInfo && levelInfo.title ? levelInfo : { title: cfg.name };
     state.gameState = GAME_STATES.PLAYING;
     state.autoNextTimer = 0;
+    state.rewardRecordedForRun = false;
     fxState.successPulseTimer = 0;
     fxState.errorShakeTimer = 0;
     fxState.comboBurstTimer = 0;
@@ -1178,9 +1243,9 @@ const RhythmGame = (() => {
     }
 
     setControlFeedback(
-      levelNumber === 2
-        ? "Level 2 active — Select Bobbin 1/2 and follow the displayed pattern."
-        : "Level 1 active — Follow the displayed pattern using A/← and D/→."
+      isDualBobbinLevel(targetLevel)
+        ? `Level ${targetLevel}: ${cfg.name} — Select Bobbin 1/2 and follow the displayed pattern.`
+        : `Level 1: ${cfg.name} — Follow the displayed pattern using A/← and D/→.`
     );
 
     resizeCanvas();
@@ -1258,6 +1323,7 @@ const RhythmGame = (() => {
     setThreadColor,
     setState,
     getState,
+    getCurrentLevel: () => state.currentLevel,
     getFxState: () => ({ ...fxState }),
     update,
     draw

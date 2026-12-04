@@ -82,11 +82,29 @@ const SeamPatterns = (() => {
     };
   }
 
+  function getDifficultyRules(levelNumber) {
+    if (typeof LevelConfig !== "undefined") {
+      const cfg = LevelConfig.getLevel(levelNumber);
+      const base = DIFFICULTY_RULES[cfg.bobbins === 2 ? 2 : 1];
+      return {
+        difficulty: cfg.difficulty,
+        minLength: cfg.patternLength.min,
+        maxLength: cfg.patternLength.max,
+        allowedBobbins: cfg.bobbins === 2 ? [1, 2] : [1],
+        maxConsecutiveSame: cfg.bobbins === 2 ? 2 : 3,
+        minDirectionChanges: cfg.patternComplexity.minDirectionChanges || 1,
+        minBobbinSwitches: cfg.patternComplexity.minBobbinSwitches || 0,
+        names: base.names
+      };
+    }
+    return DIFFICULTY_RULES[levelNumber] || DIFFICULTY_RULES[1];
+  }
+
   /**
    * Checks whether a generated step list satisfies the level's difficulty rules.
    */
   function fitsDifficultyRules(steps, levelNumber) {
-    const rules = DIFFICULTY_RULES[levelNumber] || DIFFICULTY_RULES[1];
+    const rules = getDifficultyRules(levelNumber);
     if (steps.length < rules.minLength || steps.length > rules.maxLength) {
       return false;
     }
@@ -95,6 +113,8 @@ const SeamPatterns = (() => {
     let hasRight = false;
     const usedBobbins = new Set();
     let streak = 1;
+    let dirChanges = 0;
+    let bobbinSwitches = 0;
 
     for (let i = 0; i < steps.length; i++) {
       const step = steps[i];
@@ -106,6 +126,8 @@ const SeamPatterns = (() => {
 
       if (i > 0) {
         const prev = steps[i - 1];
+        if (prev.direction !== step.direction) dirChanges++;
+        if (prev.bobbin !== step.bobbin) bobbinSwitches++;
         if (prev.direction === step.direction && prev.bobbin === step.bobbin) {
           streak++;
           if (streak > rules.maxConsecutiveSame) return false;
@@ -117,9 +139,13 @@ const SeamPatterns = (() => {
 
     // Both left and right directions should appear so patterns aren't trivial
     if (!hasLeft || !hasRight) return false;
+    if (dirChanges < (rules.minDirectionChanges || 1)) return false;
 
-    // Level 2 must require both Bobbin 1 and Bobbin 2
-    if (levelNumber === 2 && (!usedBobbins.has(1) || !usedBobbins.has(2))) {
+    const isDual = rules.allowedBobbins.length === 2;
+    if (isDual && (!usedBobbins.has(1) || !usedBobbins.has(2))) {
+      return false;
+    }
+    if (isDual && bobbinSwitches < (rules.minBobbinSwitches || 1)) {
       return false;
     }
 
@@ -130,26 +156,32 @@ const SeamPatterns = (() => {
    * Generates a new seam pattern matching the level's difficulty rules.
    */
   function generatePattern(levelNumber = 1) {
-    const level = levelNumber === 2 ? 2 : 1;
-    const rules = DIFFICULTY_RULES[level];
+    const level =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.clampLevelNumber(levelNumber)
+        : levelNumber === 2
+        ? 2
+        : 1;
+    const rules = getDifficultyRules(level);
+    const isDual = rules.allowedBobbins.length === 2;
     const previousSignature = currentPattern ? getSignature(currentPattern) : "";
 
     let chosenSteps = null;
 
     // Retry bounded times until rules pass and pattern differs from the previous one
-    for (let attempt = 0; attempt < 25; attempt++) {
+    for (let attempt = 0; attempt < 35; attempt++) {
       const length = randomInt(rules.minLength, rules.maxLength);
       const candidate = [];
 
       for (let i = 0; i < length; i++) {
         const dir = Math.random() < 0.5 ? "L" : "R";
-        const bobbin = level === 2 ? (Math.random() < 0.5 ? 1 : 2) : 1;
+        const bobbin = isDual ? (Math.random() < 0.5 ? 1 : 2) : 1;
         candidate.push(createStep(i, dir, bobbin));
       }
 
       if (fitsDifficultyRules(candidate, level)) {
         const sig = candidate.map((s) => `${s.bobbin}${s.direction}`).join("-");
-        if (sig !== previousSignature || attempt === 24) {
+        if (sig !== previousSignature || attempt === 34) {
           chosenSteps = candidate;
           break;
         }
@@ -158,16 +190,15 @@ const SeamPatterns = (() => {
 
     // Deterministic fallback if random generation hits edge cases
     if (!chosenSteps) {
-      chosenSteps =
-        level === 2
-          ? [
-              createStep(0, "L", 1),
-              createStep(1, "R", 1),
-              createStep(2, "L", 2),
-              createStep(3, "R", 2),
-              createStep(4, "L", 1),
-              createStep(5, "R", 2)
-            ]
+      chosenSteps = isDual
+        ? [
+            createStep(0, "L", 1),
+            createStep(1, "R", 2),
+            createStep(2, "L", 1),
+            createStep(3, "R", 2),
+            createStep(4, "L", 2),
+            createStep(5, "R", 1)
+          ]
           : [
               createStep(0, "L", 1),
               createStep(1, "R", 1),
@@ -247,7 +278,10 @@ const SeamPatterns = (() => {
     if (!currentPattern) return;
 
     const steps = currentPattern.steps;
-    const isDual = currentPattern.level === 2;
+    const isDual =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.isDualBobbin(currentPattern.level)
+        : currentPattern.level === 2;
     const tileW = isDual ? 50 : 58;
     const tileH = isDual ? 50 : 46;
     const gap = isDual ? 10 : 14;

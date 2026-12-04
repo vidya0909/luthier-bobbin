@@ -40,11 +40,25 @@ const TensionSystem = (() => {
   };
 
   function getConfig(levelNumber = state.level) {
+    if (typeof LevelConfig !== "undefined") {
+      const cfg = LevelConfig.getLevel(levelNumber);
+      return {
+        mistakeIncrease: cfg.mistakeIncrease,
+        correctRelief: cfg.correctStepRelief,
+        patternCompleteRelief: cfg.patternCompleteRelief,
+        manualRecoverAmount: cfg.recoverAmount
+      };
+    }
     return LEVEL_CONFIG[levelNumber === 2 ? 2 : 1];
   }
 
   function resetForLevel(levelNumber = 1) {
-    state.level = levelNumber === 2 ? 2 : 1;
+    state.level =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.clampLevelNumber(levelNumber)
+        : levelNumber === 2
+        ? 2
+        : 1;
     state.tension = 0;
     state.pulseTimer = 0;
     state.criticalHits = 0;
@@ -226,7 +240,15 @@ const TensionSystem = (() => {
     ctx.fillStyle = "#cbb49b";
     ctx.font = "bold 10px 'Segoe UI', sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText(levelNumber === 2 ? "LV 2 • DUAL" : "LV 1 • EASY", boxX + 12, boxY + 17);
+    const isDual =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.isDualBobbin(levelNumber)
+        : levelNumber === 2;
+    ctx.fillText(
+      isDual ? `LV ${levelNumber} • DUAL` : "LV 1 • EASY",
+      boxX + 12,
+      boxY + 17
+    );
 
     ctx.fillStyle = labelColor;
     ctx.font = "bold 11px Consolas, monospace";

@@ -65,8 +65,14 @@ const ThreadAnimation = (() => {
     }
   }
 
+  function isDualLevel(levelNumber) {
+    return typeof LevelConfig !== "undefined"
+      ? LevelConfig.isDualBobbin(levelNumber)
+      : levelNumber >= 2;
+  }
+
   function selectBobbin(bobbinNumber, levelNumber = 1) {
-    if (levelNumber !== 2) {
+    if (!isDualLevel(levelNumber)) {
       state.selectedBobbin = 1;
       return 1;
     }
@@ -143,23 +149,38 @@ const ThreadAnimation = (() => {
       state.confirmFlash = Math.max(0, state.confirmFlash - deltaTime);
     }
 
+    const speedMult =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.getLevel(levelNumber).windingSpeed
+        : 1;
+
     if (manualDirection !== 0) {
       const dir = manualDirection < 0 ? -1 : 1;
       state.direction = dir;
       advanceBobbin(
         state.selectedBobbin,
         dir,
-        MANUAL_SPEED_RAD * deltaTime,
-        MANUAL_FILL_RATE * deltaTime
+        MANUAL_SPEED_RAD * speedMult * deltaTime,
+        MANUAL_FILL_RATE * speedMult * deltaTime
       );
       return;
     }
 
     if (!state.running) return;
 
-    advanceBobbin(1, state.direction, WIND_SPEED_RAD * deltaTime, FILL_RATE * deltaTime);
-    if (levelNumber === 2) {
-      advanceBobbin(2, state.direction, WIND_SPEED_RAD * deltaTime, FILL_RATE * deltaTime);
+    advanceBobbin(
+      1,
+      state.direction,
+      WIND_SPEED_RAD * speedMult * deltaTime,
+      FILL_RATE * speedMult * deltaTime
+    );
+    if (isDualLevel(levelNumber)) {
+      advanceBobbin(
+        2,
+        state.direction,
+        WIND_SPEED_RAD * speedMult * deltaTime,
+        FILL_RATE * speedMult * deltaTime
+      );
     }
   }
 
@@ -287,7 +308,7 @@ const ThreadAnimation = (() => {
     const colorSpec = getColorSpec();
     const tensionStatus = tensionSnapshot ? tensionSnapshot.status : "normal";
 
-    if (levelNumber === 2) {
+    if (isDualLevel(levelNumber)) {
       drawAnimatedRig(ctx, {
         bobbinId: 1,
         spoolX: 295,

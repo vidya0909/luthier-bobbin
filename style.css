@@ -905,3 +905,130 @@ kbd {
     width: 100%;
   }
 }
+
+/* =====================================================
+   10-LEVEL EXPANSION: SELECTION GRID, PROGRESS & VICTORY
+   ===================================================== */
+.level-progress-summary {
+  margin-bottom: 0.9rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
+  background-color: rgba(26, 16, 10, 0.72);
+  border: 1px solid var(--wood-border);
+  color: var(--accent-gold-bright);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.levels-grid-10 {
+  grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+  max-height: 58vh;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.level-card.is-locked {
+  opacity: 0.62;
+  filter: grayscale(0.35);
+  cursor: not-allowed;
+}
+
+.level-card.is-completed {
+  border-color: rgba(104, 201, 122, 0.65);
+  box-shadow: inset 0 0 0 1px rgba(104, 201, 122, 0.22);
+}
+
+.level-card.is-unlocked {
+  border-color: rgba(230, 179, 75, 0.72);
+}
+
+.level-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.45rem;
+  font-size: 0.76rem;
+}
+
+.level-status-badge {
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.level-status-badge.status-completed {
+  background-color: rgba(104, 201, 122, 0.18);
+  color: #82e394;
+  border: 1px solid rgba(104, 201, 122, 0.45);
+}
+
+.level-status-badge.status-unlocked {
+  background-color: rgba(247, 207, 115, 0.16);
+  color: var(--accent-gold-bright);
+  border: 1px solid rgba(247, 207, 115, 0.42);
+}
+
+.level-status-badge.status-locked {
+  background-color: rgba(120, 100, 88, 0.2);
+  color: #b7a292;
+  border: 1px solid rgba(120, 100, 88, 0.35);
+}
+
+.level-mini-stats {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  text-align: right;
+}
+
+.reset-confirm-box {
+  margin-top: 0.65rem;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  background-color: rgba(74, 24, 18, 0.78);
+  border: 1px solid rgba(217, 79, 61, 0.65);
+}
+
+.reset-confirm-text {
+  margin: 0 0 0.6rem;
+  font-size: 0.88rem;
+  color: #fdf3e7;
+}
+
+.reset-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.result-card.is-final-victory {
+  border-color: #f7cf73;
+  box-shadow: 0 0 36px rgba(247, 207, 115, 0.35), 0 18px 40px rgba(0, 0, 0, 0.7);
+}
+
+/* Consistent Workshop Control Panel & Header Objective Badge */
+.level-header-badge {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.anim-btn-group .state-pill-btn,
+.hud-actions .hud-action-btn {
+  min-height: 36px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .anim-controls-bar {
+    justify-content: center;
+  }
+  .anim-btn-group {
+    justify-content: center;
+  }
+}
+
+

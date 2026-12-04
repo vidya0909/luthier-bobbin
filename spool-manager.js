@@ -37,6 +37,15 @@ const SpoolManager = (() => {
   };
 
   function getConfig(levelNumber = state.level) {
+    if (typeof LevelConfig !== "undefined") {
+      const cfg = LevelConfig.getLevel(levelNumber);
+      return {
+        startingQuantity: cfg.spoolQuantity,
+        costPerWind: 1,
+        lowThreshold: Math.max(4, Math.floor(cfg.spoolQuantity * 0.28)),
+        spoolCount: cfg.bobbins
+      };
+    }
     return LEVEL_CONFIG[levelNumber === 2 ? 2 : 1];
   }
 
@@ -44,7 +53,12 @@ const SpoolManager = (() => {
    * Resets spool quantities to full starting values for the given level.
    */
   function resetForLevel(levelNumber = 1) {
-    const level = levelNumber === 2 ? 2 : 1;
+    const level =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.clampLevelNumber(levelNumber)
+        : levelNumber === 2
+        ? 2
+        : 1;
     const cfg = getConfig(level);
 
     state.level = level;
@@ -54,7 +68,8 @@ const SpoolManager = (() => {
   }
 
   function getSpool(spoolId = 1) {
-    const id = state.level === 2 && spoolId === 2 ? 2 : 1;
+    const isDual = getConfig(state.level).spoolCount === 2;
+    const id = isDual && spoolId === 2 ? 2 : 1;
     return { ...state.spools[id] };
   }
 
@@ -86,8 +101,8 @@ const SpoolManager = (() => {
    * Returns a result object describing the updated quantity and warning state.
    */
   function consumeThread(spoolId = 1, customAmount = null) {
-    const id = state.level === 2 && spoolId === 2 ? 2 : 1;
     const cfg = getConfig();
+    const id = cfg.spoolCount === 2 && spoolId === 2 ? 2 : 1;
     const spool = state.spools[id];
 
     if (spool.remaining <= 0) {
@@ -240,8 +255,9 @@ const SpoolManager = (() => {
     const boxY = 11;
     const boxH = 48;
 
-    const anyEmpty = levelNumber === 2 ? isEmpty(1) || isEmpty(2) : isEmpty(1);
-    const anyLow = levelNumber === 2 ? isLow(1) || isLow(2) : isLow(1);
+    const isDual = getConfig(levelNumber).spoolCount === 2;
+    const anyEmpty = isDual ? isEmpty(1) || isEmpty(2) : isEmpty(1);
+    const anyLow = isDual ? isLow(1) || isLow(2) : isLow(1);
 
     let borderColor = "rgba(230, 179, 75, 0.45)";
     let bgColor = "rgba(42, 26, 16, 0.92)";
@@ -261,7 +277,7 @@ const SpoolManager = (() => {
     ctx.lineWidth = anyEmpty || anyLow ? 2 : 1.4;
     ctx.stroke();
 
-    if (levelNumber === 2) {
+    if (isDual) {
       drawGaugeRow(ctx, {
         x: boxX + 12,
         y: boxY + 14,

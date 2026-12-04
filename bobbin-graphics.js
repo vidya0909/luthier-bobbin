@@ -519,7 +519,11 @@ const BobbinGraphics = (() => {
       ? animSnapshot.bobbins[2]
       : { progress: animSnapshot ? animSnapshot.progress : 1, phase: animSnapshot ? -animSnapshot.phase : 0 };
 
-    if (levelNumber === 2) {
+    const isDual =
+      typeof LevelConfig !== "undefined"
+        ? LevelConfig.isDualBobbin(levelNumber)
+        : levelNumber >= 2;
+    if (isDual) {
       // Split Left & Right winding lane highlights + center divider on workbench mat
       ctx.save();
       ctx.fillStyle = selectedId === 1 ? "rgba(247, 207, 115, 0.14)" : "rgba(247, 207, 115, 0.03)";
