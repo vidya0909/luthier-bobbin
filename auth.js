@@ -93,45 +93,23 @@ function attachLiveErrorClear(pairs) {
  * Validates the Login form inputs and returns true if all fields are valid.
  */
 function validateLoginForm() {
-  const identifier = document.getElementById("loginIdentifier").value.trim();
+  const email = document.getElementById("loginEmail").value.trim();
   const password = document.getElementById("loginPassword").value;
   let isValid = true;
 
-  clearFieldError("loginIdentifier", "loginIdentifierError");
+  clearFieldError("loginEmail", "loginEmailError");
   clearFieldError("loginPassword", "loginPasswordError");
 
-  if (!identifier) {
-    showFieldError(
-      "loginIdentifier",
-      "loginIdentifierError",
-      "Please enter your username or email address."
-    );
+  if (!email) {
+    showFieldError("loginEmail", "loginEmailError", "Please enter your email address.");
     isValid = false;
-  } else if (identifier.includes("@") && !EMAIL_PATTERN.test(identifier)) {
-    showFieldError(
-      "loginIdentifier",
-      "loginIdentifierError",
-      "Please enter a valid email address."
-    );
-    isValid = false;
-  } else if (!identifier.includes("@") && !USERNAME_PATTERN.test(identifier)) {
-    showFieldError(
-      "loginIdentifier",
-      "loginIdentifierError",
-      "Username must be 3-20 characters (letters, numbers, or _)."
-    );
+  } else if (!EMAIL_PATTERN.test(email)) {
+    showFieldError("loginEmail", "loginEmailError", "Please enter a valid email address.");
     isValid = false;
   }
 
   if (!password) {
     showFieldError("loginPassword", "loginPasswordError", "Please enter your password.");
-    isValid = false;
-  } else if (password.length < 8) {
-    showFieldError(
-      "loginPassword",
-      "loginPasswordError",
-      "Password must be at least 8 characters long."
-    );
     isValid = false;
   }
 
@@ -208,7 +186,15 @@ function validateRegisterForm() {
 /**
  * Connects a form's live error clearing, validation, and submission flow.
  */
-function bindAuthForm({ formId, submitBtnId, fieldPairs, validateFn, submitFn, errorBannerText }) {
+function bindAuthForm({
+  formId,
+  submitBtnId,
+  fieldPairs,
+  validateFn,
+  submitFn,
+  errorBannerText,
+  onSuccess
+}) {
   const form = document.getElementById(formId);
   if (!form) return;
 
@@ -232,6 +218,8 @@ function bindAuthForm({ formId, submitBtnId, fieldPairs, validateFn, submitFn, e
         setFormMessage(result.message, "notice");
       } else if (!result.ok) {
         setFormMessage(result.message, "error");
+      } else if (onSuccess) {
+        onSuccess(result);
       }
     } catch (error) {
       setFormMessage("Unable to reach the authentication service right now.", "error");
@@ -242,25 +230,63 @@ function bindAuthForm({ formId, submitBtnId, fieldPairs, validateFn, submitFn, e
 }
 
 /**
+ * Updates login.html UI if a demo user is already logged in.
+ */
+function syncExistingSessionView() {
+  const loginForm = document.getElementById("loginForm");
+  const sessionPanel = document.getElementById("activeSessionPanel");
+  const logoutBtn = document.getElementById("loginPageLogoutBtn");
+  if (!loginForm || !sessionPanel || !logoutBtn) return;
+
+  const session = AuthService.getSession();
+  if (session) {
+    loginForm.hidden = true;
+    sessionPanel.hidden = false;
+    setFormMessage(
+      `Welcome, ${session.displayName} (${session.email})! You are signed in (Demo Mode).`,
+      "success"
+    );
+  }
+
+  logoutBtn.addEventListener("click", () => {
+    AuthService.logoutUser();
+    sessionPanel.hidden = true;
+    loginForm.hidden = false;
+    loginForm.reset();
+    setFormMessage("You have logged out of the demo session.", "notice");
+  });
+}
+
+/**
  * Initializes whichever auth form exists on the current page.
  */
 function initAuthPage() {
   setupPasswordToggles();
+  syncExistingSessionView();
 
   bindAuthForm({
     formId: "loginForm",
     submitBtnId: "loginSubmitBtn",
     fieldPairs: [
-      ["loginIdentifier", "loginIdentifierError"],
+      ["loginEmail", "loginEmailError"],
       ["loginPassword", "loginPasswordError"]
     ],
     validateFn: validateLoginForm,
     errorBannerText: "Please fix the highlighted fields before logging in.",
     submitFn: () =>
       AuthService.loginUser({
-        identifier: document.getElementById("loginIdentifier").value.trim(),
+        email: document.getElementById("loginEmail").value.trim(),
         password: document.getElementById("loginPassword").value
-      })
+      }),
+    onSuccess: (result) => {
+      setFormMessage(
+        `${result.message} Redirecting to the Rhythm Game Menu...`,
+        "success"
+      );
+      setTimeout(() => {
+        window.location.href = "index.html";
+      }, 900);
+    }
   });
 
   bindAuthForm({

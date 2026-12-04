@@ -3,16 +3,329 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rhythm</title>
+  <title>RHYTHM — Acoustic Workshop</title>
 
-  <!-- Connect the CSS file for styling -->
+  <!-- Stylesheet for the wooden acoustic workshop theme -->
   <link rel="stylesheet" href="style.css" />
+
+  <!-- Authentication check runs before the UI loads (kept separate from game logic) -->
+  <script src="auth-service.js"></script>
+  <script src="auth-guard.js"></script>
 </head>
 <body>
-  <!-- The HTML5 Canvas where our 2D game will be drawn -->
-  <canvas id="gameCanvas" width="800" height="600"></canvas>
+  <main class="workshop-shell">
+    <!-- =====================================================
+         SCREEN 1: MAIN MENU
+         ===================================================== -->
+    <section
+      id="mainMenuScreen"
+      class="workshop-card screen is-active"
+      aria-labelledby="mainMenuTitle"
+    >
+      <header class="menu-header">
+        <div class="workshop-emblem" aria-hidden="true">
+          <svg width="56" height="56" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="28" stroke="#E6B34B" stroke-width="2.5" />
+            <circle cx="32" cy="32" r="22" stroke="#D96B27" stroke-width="1.5" stroke-dasharray="4 3" />
+            <!-- Bobbin spool & golden thread -->
+            <rect x="20" y="18" width="24" height="5" rx="2.5" fill="#E6B34B" />
+            <rect x="20" y="41" width="24" height="5" rx="2.5" fill="#E6B34B" />
+            <rect x="24" y="23" width="16" height="18" rx="2" fill="#D96B27" />
+            <line x1="24" y1="27" x2="40" y2="27" stroke="#F7CF73" stroke-width="1.5" />
+            <line x1="24" y1="32" x2="40" y2="32" stroke="#F7CF73" stroke-width="1.5" />
+            <line x1="24" y1="37" x2="40" y2="37" stroke="#F7CF73" stroke-width="1.5" />
+            <path d="M40 34C46 34 48 40 52 40" stroke="#F7CF73" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </div>
 
-  <!-- Connect the JavaScript file at the end so the canvas loads first -->
+        <h1 id="mainMenuTitle" class="game-title">RHYTHM</h1>
+        <p class="game-subtitle">Wind, Match and Complete</p>
+
+        <div class="welcome-strip">
+          <p id="welcomeMessage" class="welcome-text">Welcome, Player!</p>
+          <span class="demo-badge">Frontend Demo</span>
+        </div>
+      </header>
+
+      <div class="stitch-divider" aria-hidden="true"></div>
+
+      <nav class="main-menu-nav" aria-label="Main Menu">
+        <button type="button" id="playGameBtn" class="btn-workshop btn-primary">
+          Play Game
+        </button>
+        <button type="button" id="levelSelectBtn" class="btn-workshop btn-secondary">
+          Level Selection
+        </button>
+        <button type="button" id="howToPlayBtn" class="btn-workshop btn-secondary">
+          How to Play
+        </button>
+        <button type="button" id="settingsBtn" class="btn-workshop btn-secondary">
+          Settings
+        </button>
+        <button type="button" id="logoutBtn" class="btn-workshop btn-logout">
+          Logout
+        </button>
+      </nav>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 2: LEVEL SELECTION
+         ===================================================== -->
+    <section
+      id="levelSelectScreen"
+      class="workshop-card screen"
+      aria-labelledby="levelSelectTitle"
+      hidden
+    >
+      <header class="screen-header">
+        <h2 id="levelSelectTitle" class="screen-title">Level Selection</h2>
+        <p class="screen-subtitle">Choose a workshop bench to practice your winding rhythm.</p>
+      </header>
+
+      <div class="levels-grid">
+        <!-- Level 1 Card -->
+        <article class="level-card" data-level="1" tabindex="0">
+          <div class="level-illustration" aria-hidden="true">
+            <!-- Single Bobbin Illustration -->
+            <svg width="110" height="84" viewBox="0 0 110 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 68H98" stroke="#7A4E2D" stroke-width="2" stroke-dasharray="6 5" stroke-linecap="round" />
+              <rect x="34" y="14" width="42" height="8" rx="4" fill="#E6B34B" />
+              <rect x="34" y="52" width="42" height="8" rx="4" fill="#E6B34B" />
+              <rect x="40" y="22" width="30" height="30" rx="3" fill="#D96B27" />
+              <line x1="40" y1="28" x2="70" y2="28" stroke="#F7CF73" stroke-width="2" />
+              <line x1="40" y1="35" x2="70" y2="35" stroke="#F7CF73" stroke-width="2" />
+              <line x1="40" y1="42" x2="70" y2="42" stroke="#F7CF73" stroke-width="2" />
+              <line x1="40" y1="48" x2="70" y2="48" stroke="#F7CF73" stroke-width="2" />
+              <path d="M70 40C82 40 85 56 96 68" stroke="#F7CF73" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+          </div>
+
+          <div class="level-meta">
+            <span class="level-tag">Level 1</span>
+            <span class="difficulty-badge difficulty-easy">Easy</span>
+          </div>
+
+          <h3 class="level-name">Guided Workshop</h3>
+          <p class="level-desc">
+            Practice winding thread using one bobbin and complete simple seam patterns.
+          </p>
+
+          <button type="button" class="btn-workshop btn-primary play-level-btn" data-level="1">
+            Play Level 1
+          </button>
+        </article>
+
+        <!-- Level 2 Card -->
+        <article class="level-card" data-level="2" tabindex="0">
+          <div class="level-illustration" aria-hidden="true">
+            <!-- Dual Bobbin Illustration -->
+            <svg width="130" height="84" viewBox="0 0 130 84" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 68H58" stroke="#7A4E2D" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />
+              <path d="M72 68H120" stroke="#7A4E2D" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round" />
+              <line x1="65" y1="10" x2="65" y2="74" stroke="#E6B34B" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.65" />
+
+              <!-- Left Bobbin (Gold) -->
+              <rect x="18" y="16" width="32" height="7" rx="3.5" fill="#E6B34B" />
+              <rect x="18" y="48" width="32" height="7" rx="3.5" fill="#E6B34B" />
+              <rect x="23" y="23" width="22" height="25" rx="2" fill="#C88A2B" />
+              <line x1="23" y1="29" x2="45" y2="29" stroke="#FDF3E7" stroke-width="1.8" />
+              <line x1="23" y1="35" x2="45" y2="35" stroke="#FDF3E7" stroke-width="1.8" />
+              <line x1="23" y1="41" x2="45" y2="41" stroke="#FDF3E7" stroke-width="1.8" />
+              <path d="M45 38C52 38 50 56 42 68" stroke="#F7CF73" stroke-width="2" stroke-linecap="round" />
+
+              <!-- Right Bobbin (Burnt Orange) -->
+              <rect x="80" y="16" width="32" height="7" rx="3.5" fill="#E6B34B" />
+              <rect x="80" y="48" width="32" height="7" rx="3.5" fill="#E6B34B" />
+              <rect x="85" y="23" width="22" height="25" rx="2" fill="#D96B27" />
+              <line x1="85" y1="29" x2="107" y2="29" stroke="#F7CF73" stroke-width="1.8" />
+              <line x1="85" y1="35" x2="107" y2="35" stroke="#F7CF73" stroke-width="1.8" />
+              <line x1="85" y1="41" x2="107" y2="41" stroke="#F7CF73" stroke-width="1.8" />
+              <path d="M85 38C78 38 80 56 88 68" stroke="#EC7D34" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </div>
+
+          <div class="level-meta">
+            <span class="level-tag">Level 2</span>
+            <span class="difficulty-badge difficulty-medium">Medium</span>
+          </div>
+
+          <h3 class="level-name">Dual Bobbin Challenge</h3>
+          <p class="level-desc">
+            Complete seam patterns using two bobbins across split workshop lanes.
+          </p>
+
+          <button type="button" class="btn-workshop btn-primary play-level-btn" data-level="2">
+            Play Level 2
+          </button>
+        </article>
+      </div>
+
+      <div class="screen-actions">
+        <button type="button" class="btn-workshop btn-secondary back-to-menu-btn">
+          Back to Main Menu
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 3: HOW TO PLAY
+         ===================================================== -->
+    <section
+      id="howToPlayScreen"
+      class="workshop-card screen"
+      aria-labelledby="howToPlayTitle"
+      hidden
+    >
+      <header class="screen-header">
+        <h2 id="howToPlayTitle" class="screen-title">How to Play</h2>
+        <p class="screen-subtitle">Master the bobbin controls before stepping up to the workbench.</p>
+      </header>
+
+      <ol class="instructions-list">
+        <li>
+          <span class="step-num">1</span>
+          <span>Follow the displayed seam patterns.</span>
+        </li>
+        <li>
+          <span class="step-num">2</span>
+          <span>Press <kbd>A</kbd> to wind left.</span>
+        </li>
+        <li>
+          <span class="step-num">3</span>
+          <span>Press <kbd>D</kbd> to wind right.</span>
+        </li>
+        <li>
+          <span class="step-num">4</span>
+          <span>Complete patterns before the timer reaches zero.</span>
+        </li>
+        <li>
+          <span class="step-num">5</span>
+          <span>Maintain combos to earn additional time.</span>
+        </li>
+        <li>
+          <span class="step-num">6</span>
+          <span>Avoid excessive string tension.</span>
+        </li>
+        <li>
+          <span class="step-num">7</span>
+          <span>In Level 2, use keys <kbd>1</kbd> and <kbd>2</kbd> to select different bobbins.</span>
+        </li>
+      </ol>
+
+      <div class="screen-actions">
+        <button type="button" class="btn-workshop btn-secondary back-to-menu-btn">
+          Back to Main Menu
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 4: SETTINGS PANEL
+         ===================================================== -->
+    <section
+      id="settingsScreen"
+      class="workshop-card screen"
+      aria-labelledby="settingsTitle"
+      hidden
+    >
+      <header class="screen-header">
+        <h2 id="settingsTitle" class="screen-title">Settings</h2>
+        <p class="screen-subtitle">Adjust your acoustic workshop audio preferences.</p>
+      </header>
+
+      <div class="settings-panel">
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <label for="musicVolumeSlider" class="setting-label">Music Volume</label>
+            <span id="musicVolumeValue" class="setting-value">70%</span>
+          </div>
+          <input
+            type="range"
+            id="musicVolumeSlider"
+            class="workshop-slider"
+            min="0"
+            max="100"
+            value="70"
+          />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <label for="sfxVolumeSlider" class="setting-label">Sound Effects Volume</label>
+            <span id="sfxVolumeValue" class="setting-value">80%</span>
+          </div>
+          <input
+            type="range"
+            id="sfxVolumeSlider"
+            class="workshop-slider"
+            min="0"
+            max="100"
+            value="80"
+          />
+        </div>
+
+        <div class="setting-row setting-toggle-row">
+          <div>
+            <label for="sfxEnabledToggle" class="setting-label">Sound Effects</label>
+            <p id="sfxToggleText" class="setting-helper">Enabled</p>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="sfxEnabledToggle" checked />
+            <span class="toggle-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <p id="settingsStatus" class="settings-status" aria-live="polite">
+          Preferences are saved locally for this workshop session (audio playback will be added in a later phase).
+        </p>
+      </div>
+
+      <div class="screen-actions">
+        <button type="button" class="btn-workshop btn-secondary back-to-menu-btn">
+          Back to Main Menu
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================
+         SCREEN 5: LEVEL PLACEHOLDER GAME SCREEN
+         ===================================================== -->
+    <section
+      id="gamePlaceholderScreen"
+      class="workshop-card workshop-card-wide screen"
+      aria-labelledby="placeholderLevelTitle"
+      hidden
+    >
+      <header class="placeholder-header">
+        <div>
+          <span id="placeholderLevelBadge" class="level-tag">Level 1</span>
+          <h2 id="placeholderLevelTitle" class="screen-title">Guided Workshop</h2>
+          <p id="placeholderLevelSummary" class="screen-subtitle">
+            Placeholder screen — gameplay mechanics will be built in Phase 4.
+          </p>
+        </div>
+        <span class="demo-badge">Placeholder View</span>
+      </header>
+
+      <!-- The HTML5 Canvas preserved from Phase 1 -->
+      <div class="canvas-frame">
+        <canvas id="gameCanvas" width="800" height="480"></canvas>
+      </div>
+
+      <div class="screen-actions screen-actions-split">
+        <button type="button" id="backToLevelsBtn" class="btn-workshop btn-secondary">
+          Back to Level Selection
+        </button>
+        <button type="button" class="btn-workshop btn-primary back-to-menu-btn">
+          Back to Main Menu
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Game canvas placeholder renderer (separate from auth & menu navigation) -->
   <script src="script.js"></script>
+  <!-- Main menu, screen navigation, and interactive settings -->
+  <script src="menu.js"></script>
 </body>
 </html>

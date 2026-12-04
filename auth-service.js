@@ -1,73 +1,116 @@
 /**
  * auth-service.js
  * ---------------
- * Handles communication with a future authentication backend.
- * Kept separate from form UI logic (auth.js) and game logic (script.js).
+ * Handles demo authentication state and keeps authentication logic
+ * completely separate from game logic (script.js).
  *
- * IMPORTANT:
- * - Never store passwords in plain text in localStorage or hardcoded variables.
- * - Until AUTH_API_BASE_URL points to a real server, this service honestly
- *   reports that no authentication backend is connected yet.
+ * SECURITY DISCLAIMER:
+ * This is a FRONTEND-ONLY DEMONSTRATION for Phase 2 learning.
+ * - Hardcoding credentials in frontend JavaScript is NOT secure authentication.
+ * - In a real application, credentials must be verified on a secure backend server.
+ * - Passwords are NEVER stored in localStorage.
  */
 
 const AuthService = (() => {
-  // Set this to your backend server URL when ready (e.g. "https://api.example.com")
-  const AUTH_API_BASE_URL = "";
+  // Key used in localStorage to remember the active demo session (no password stored)
+  const DEMO_SESSION_KEY = "rhythm_demo_session";
+
+  // Fixed demo-only test credentials
+  const DEMO_CREDENTIALS = {
+    email: "player@rhythm.com",
+    password: "Rhythm123",
+    displayName: "Player"
+  };
 
   /**
-   * Sends a JSON POST request to an authentication endpoint.
-   * @param {string} endpoint - API path such as "/api/auth/login"
-   * @param {object} payload - Request body (never logged or saved in plain text)
+   * Checks entered email and password against the fixed demo credentials.
+   * Returns a result object indicating whether login succeeded.
    */
-  async function postAuthRequest(endpoint, payload) {
-    if (!AUTH_API_BASE_URL) {
+  async function loginUser({ email, password }) {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (
+      normalizedEmail === DEMO_CREDENTIALS.email &&
+      password === DEMO_CREDENTIALS.password
+    ) {
+      // Save only non-sensitive session info (NEVER save the password)
+      const session = {
+        loggedIn: true,
+        email: DEMO_CREDENTIALS.email,
+        displayName: DEMO_CREDENTIALS.displayName,
+        mode: "demo",
+        loginTime: new Date().toISOString()
+      };
+
+      localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(session));
+
       return {
-        connected: false,
-        ok: false,
-        message:
-          "Input format is valid, but no authentication service is connected yet. " +
-          "Connect a real backend in auth-service.js to verify or save accounts."
+        connected: true,
+        ok: true,
+        user: session,
+        message: `Welcome, ${session.displayName}! Demo login successful.`
       };
     }
 
-    const response = await fetch(`${AUTH_API_BASE_URL}${endpoint}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(payload)
-    });
-
-    const data = await response.json().catch(() => ({}));
-
     return {
       connected: true,
-      ok: response.ok,
-      message: data.message || (response.ok ? "Success." : "Authentication request failed."),
-      data
+      ok: false,
+      message: "Incorrect email or password. Please check the demo credentials and try again."
     };
   }
 
   /**
-   * Prepares a login request for the backend service.
+   * Returns the current demo session object if logged in, or null otherwise.
    */
-  function loginUser({ identifier, password }) {
-    return postAuthRequest("/api/auth/login", { identifier, password });
+  function getSession() {
+    const raw = localStorage.getItem(DEMO_SESSION_KEY);
+    if (!raw) return null;
+
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.loggedIn === true && typeof parsed.email === "string") {
+        return parsed;
+      }
+      return null;
+    } catch (error) {
+      // Clear corrupted session data if localStorage was edited manually
+      localStorage.removeItem(DEMO_SESSION_KEY);
+      return null;
+    }
   }
 
   /**
-   * Prepares a registration request for the backend service.
+   * Returns true if a demo session is currently active.
    */
-  function registerUser({ fullName, email, username, password }) {
-    return postAuthRequest("/api/auth/register", {
-      fullName,
-      email,
-      username,
-      password
-    });
+  function isLoggedIn() {
+    return getSession() !== null;
+  }
+
+  /**
+   * Logs the user out by removing the demo session from localStorage.
+   */
+  function logoutUser() {
+    localStorage.removeItem(DEMO_SESSION_KEY);
+  }
+
+  /**
+   * Registration remains disabled in frontend-only demo mode (no backend/database).
+   */
+  async function registerUser() {
+    return {
+      connected: false,
+      ok: false,
+      message:
+        "Registration input is valid, but no backend database is connected in this demo. " +
+        "Please use the demo account on the Login page to enter the game."
+    };
   }
 
   return {
     loginUser,
-    registerUser
+    registerUser,
+    getSession,
+    isLoggedIn,
+    logoutUser
   };
 })();
