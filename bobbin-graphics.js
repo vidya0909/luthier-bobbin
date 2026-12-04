@@ -171,12 +171,41 @@ const BobbinGraphics = (() => {
   /**
    * Draws a wooden & brass bobbin holder stand resting on the workbench.
    */
-  function drawBobbinHolderStand(ctx, { centerX, benchTopY, label }) {
+  function drawBobbinHolderStand(ctx, {
+    centerX,
+    benchTopY,
+    label,
+    isSelected = false,
+    confirmFlash = 0
+  }) {
     // Soft ground shadow on workbench
     ctx.fillStyle = "rgba(12, 6, 3, 0.48)";
     ctx.beginPath();
     ctx.ellipse(centerX + 5, benchTopY + 4, 44, 9, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Selection highlight ring around active bobbin stand
+    if (isSelected) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(247, 207, 115, 0.8)";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(centerX, benchTopY + 1, 48, 11, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Expanding golden pulse ring when Space / Confirm is pressed
+    if (confirmFlash > 0) {
+      const t = 1 - confirmFlash / 0.45;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 224, 130, ${0.9 * (1 - t)})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(centerX, benchTopY - 48, 44 + t * 24, 52 + t * 18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // Lower turned wooden plinth
     const woodBaseGrad = ctx.createLinearGradient(centerX - 40, benchTopY - 12, centerX + 40, benchTopY);
@@ -242,7 +271,8 @@ const BobbinGraphics = (() => {
     threadHighlight = "#f7a85d",
     tagText = "",
     wrapProgress = 1,
-    spinPhase = 0
+    spinPhase = 0,
+    isSelected = false
   }) {
     const flangeH = 11;
     const maxCoreW = Math.round(width * 0.74);
@@ -324,7 +354,7 @@ const BobbinGraphics = (() => {
     if (tagText) {
       const badgeX = centerX - width / 2 + 12;
       const badgeY = bottomY - height / 2;
-      ctx.fillStyle = "#1f1108";
+      ctx.fillStyle = isSelected ? "#f7cf73" : "#1f1108";
       ctx.beginPath();
       ctx.arc(badgeX, badgeY, 10, 0, Math.PI * 2);
       ctx.fill();
@@ -332,7 +362,7 @@ const BobbinGraphics = (() => {
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      ctx.fillStyle = "#f7cf73";
+      ctx.fillStyle = isSelected ? "#1f1108" : "#f7cf73";
       ctx.font = "bold 11px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(tagText, badgeX, badgeY + 4);
@@ -450,14 +480,21 @@ const BobbinGraphics = (() => {
 
   /**
    * Draws bobbin holder stands and wooden bobbins for Level 1 (1 bobbin)
-   * or Level 2 (2 bobbins), synced with ThreadAnimation progress and color.
+   * or Level 2 (2 bobbins), synced with ThreadAnimation progress, selection, and color.
    */
   function drawLevelBobbins(ctx, levelNumber, benchTopY, animSnapshot = null) {
     const colorSpec = animSnapshot && animSnapshot.color
       ? animSnapshot.color
       : { base: "#d96b27", highlight: "#f7cf73" };
-    const wrapProgress = animSnapshot ? animSnapshot.progress : 1;
-    const spinPhase = animSnapshot ? animSnapshot.phase : 0;
+    const selectedId = animSnapshot ? animSnapshot.selectedBobbin : 1;
+    const confirmFlash = animSnapshot ? animSnapshot.confirmFlash || 0 : 0;
+
+    const b1 = animSnapshot && animSnapshot.bobbins
+      ? animSnapshot.bobbins[1]
+      : { progress: animSnapshot ? animSnapshot.progress : 1, phase: animSnapshot ? animSnapshot.phase : 0 };
+    const b2 = animSnapshot && animSnapshot.bobbins
+      ? animSnapshot.bobbins[2]
+      : { progress: animSnapshot ? animSnapshot.progress : 1, phase: animSnapshot ? -animSnapshot.phase : 0 };
 
     if (levelNumber === 2) {
       // Subtle center lane divider on the workbench mat
@@ -475,7 +512,9 @@ const BobbinGraphics = (() => {
       drawBobbinHolderStand(ctx, {
         centerX: 385,
         benchTopY,
-        label: "BOBBIN 1"
+        label: selectedId === 1 ? "BOBBIN 1 (ACTIVE)" : "BOBBIN 1",
+        isSelected: selectedId === 1,
+        confirmFlash: selectedId === 1 ? confirmFlash : 0
       });
       drawWoodenBobbin(ctx, {
         centerX: 385,
@@ -485,15 +524,18 @@ const BobbinGraphics = (() => {
         threadColor: colorSpec.base,
         threadHighlight: colorSpec.highlight,
         tagText: "1",
-        wrapProgress,
-        spinPhase
+        wrapProgress: b1.progress,
+        spinPhase: b1.phase,
+        isSelected: selectedId === 1
       });
 
       // Bobbin 2 (Right lane)
       drawBobbinHolderStand(ctx, {
         centerX: 575,
         benchTopY,
-        label: "BOBBIN 2"
+        label: selectedId === 2 ? "BOBBIN 2 (ACTIVE)" : "BOBBIN 2",
+        isSelected: selectedId === 2,
+        confirmFlash: selectedId === 2 ? confirmFlash : 0
       });
       drawWoodenBobbin(ctx, {
         centerX: 575,
@@ -503,8 +545,9 @@ const BobbinGraphics = (() => {
         threadColor: colorSpec.base,
         threadHighlight: colorSpec.highlight,
         tagText: "2",
-        wrapProgress,
-        spinPhase: -spinPhase
+        wrapProgress: b2.progress,
+        spinPhase: b2.phase,
+        isSelected: selectedId === 2
       });
       return;
     }
@@ -513,7 +556,9 @@ const BobbinGraphics = (() => {
     drawBobbinHolderStand(ctx, {
       centerX: 480,
       benchTopY,
-      label: "WORKSHOP BOBBIN"
+      label: "WORKSHOP BOBBIN",
+      isSelected: true,
+      confirmFlash
     });
     drawWoodenBobbin(ctx, {
       centerX: 480,
@@ -522,8 +567,9 @@ const BobbinGraphics = (() => {
       height: 70,
       threadColor: colorSpec.base,
       threadHighlight: colorSpec.highlight,
-      wrapProgress,
-      spinPhase
+      wrapProgress: b1.progress,
+      spinPhase: b1.phase,
+      isSelected: true
     });
   }
 

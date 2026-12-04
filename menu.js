@@ -101,6 +101,8 @@ function openLevelPlaceholder(levelNumber) {
   }
 }
 
+window.openLevelPlaceholder = openLevelPlaceholder;
+
 /**
  * Loads audio preference values from localStorage with safe defaults.
  */

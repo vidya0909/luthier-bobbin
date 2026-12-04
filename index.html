@@ -321,9 +321,13 @@
         <canvas id="gameCanvas" width="960" height="540"></canvas>
       </div>
 
-      <!-- Phase 7: Thread-Winding Test Animation Controls -->
-      <div class="anim-controls-bar" aria-label="Thread Winding Animation Controls">
+      <!-- Phase 7 & 8: Animation, Interactive Winding, and Color Controls -->
+      <div class="anim-controls-bar" aria-label="Game and Animation Controls">
         <div class="anim-btn-group">
+          <button type="button" id="windLeftBtn" class="state-pill-btn" title="Wind Left (A or Left Arrow)">← Wind Left</button>
+          <button type="button" id="windRightBtn" class="state-pill-btn" title="Wind Right (D or Right Arrow)">Wind Right →</button>
+          <button type="button" id="confirmActionBtn" class="state-pill-btn" title="Confirm Action (Space)">Confirm</button>
+          <button type="button" id="restartLevelBtn" class="state-pill-btn" title="Restart Current Level (R)">Restart</button>
           <button type="button" id="animStartBtn" class="state-pill-btn">Start</button>
           <button type="button" id="animStopBtn" class="state-pill-btn">Stop</button>
           <button type="button" id="animResetBtn" class="state-pill-btn">Reset</button>
@@ -340,6 +344,21 @@
         </div>
       </div>
 
+      <!-- Phase 8: Compact Control Guide & Live Action Feedback -->
+      <div class="control-guide-strip" aria-label="Keyboard and Mouse Controls Guide">
+        <div class="guide-keys">
+          <span><kbd>A</kbd>/<kbd>←</kbd> Wind Left</span>
+          <span><kbd>D</kbd>/<kbd>→</kbd> Wind Right</span>
+          <span><kbd>Space</kbd> Confirm</span>
+          <span><kbd>1</kbd>/<kbd>2</kbd> Bobbin (Lv 2)</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>Click</kbd> Select Bobbin</span>
+        </div>
+        <span id="inputFeedbackText" class="input-feedback" aria-live="polite">
+          Ready — use keyboard or click a bobbin.
+        </span>
+      </div>
+
       <div class="screen-actions screen-actions-split">
         <button type="button" id="backToLevelsBtn" class="btn-workshop btn-secondary">
           Back to Level Selection
@@ -351,11 +370,12 @@
     </section>
   </main>
 
-  <!-- 2D Bobbin/Spool graphics, Workshop environment, Thread animation, and Canvas engine -->
+  <!-- 2D Bobbin/Spool graphics, Workshop environment, Thread animation, Canvas engine, and Input controls -->
   <script src="bobbin-graphics.js"></script>
   <script src="workshop-bg.js"></script>
   <script src="thread-anim.js"></script>
   <script src="script.js"></script>
+  <script src="controls.js"></script>
   <!-- Main menu, screen navigation, and interactive settings -->
   <script src="menu.js"></script>
 </body>

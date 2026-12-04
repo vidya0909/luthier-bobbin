@@ -1,15 +1,15 @@
 /**
  * thread-anim.js
  * --------------
- * Phase 7: Thread-Winding Animation Controller & Renderer.
+ * Phase 7–8: Thread-Winding Animation & Interactive Bobbin State.
  *
  * Responsibilities:
- * - Manage animation state (start, stop, reset, color selection, progress).
- * - Animate thread wrapping around the bobbin(s) with smooth phase progression.
- * - Draw the connected thread running from supply spool -> brass eyelet -> bobbin.
- * - Avoid unnecessary allocations/work; pairs with RhythmGame's idle-aware RAF loop.
+ * - Manage animation state (start, stop, reset, color selection).
+ * - Track per-bobbin phase, fill progress, directional winding (left/right),
+ *   bobbin selection (1 / 2 in Level 2), and confirm flash visual feedback.
+ * - Draw connected supply threads and smooth wrapping strands on the Canvas.
  *
- * No pattern matching, scoring, or timer gameplay mechanics are implemented here.
+ * No pattern matching, scoring, or timer mechanics are implemented here.
  */
 
 const ThreadAnimation = (() => {
@@ -21,14 +21,21 @@ const ThreadAnimation = (() => {
     cream: { label: "Ivory Cream", base: "#c4ad8b", highlight: "#fdf3e7" }
   });
 
-  const WIND_SPEED_RAD = 5.4; // Smooth wrap speed (radians / sec)
-  const FILL_RATE = 0.14;     // Progress fill rate (0 -> 1 over ~7 seconds, then loops)
+  const WIND_SPEED_RAD = 5.4;
+  const MANUAL_SPEED_RAD = 7.2;
+  const FILL_RATE = 0.14;
+  const MANUAL_FILL_RATE = 0.22;
 
   const state = {
     running: false,
-    phase: 0,
-    progress: 0.15, // Small initial thread wrap on bobbin at rest
-    colorKey: "orange"
+    selectedBobbin: 1,
+    direction: 1, // -1 = wind left, +1 = wind right
+    colorKey: "orange",
+    confirmFlash: 0, // seconds remaining for Space/Confirm golden pulse
+    bobbins: {
+      1: { phase: 0, progress: 0.15 },
+      2: { phase: 0, progress: 0.15 }
+    }
   };
 
   function getColorSpec(key = state.colorKey) {
@@ -45,8 +52,11 @@ const ThreadAnimation = (() => {
 
   function reset() {
     state.running = false;
-    state.phase = 0;
-    state.progress = 0;
+    state.direction = 1;
+    state.selectedBobbin = 1;
+    state.confirmFlash = 0;
+    state.bobbins[1] = { phase: 0, progress: 0 };
+    state.bobbins[2] = { phase: 0, progress: 0 };
   }
 
   function setColor(key) {
@@ -55,32 +65,101 @@ const ThreadAnimation = (() => {
     }
   }
 
+  function selectBobbin(bobbinNumber, levelNumber = 1) {
+    if (levelNumber !== 2) {
+      state.selectedBobbin = 1;
+      return 1;
+    }
+    state.selectedBobbin = bobbinNumber === 2 ? 2 : 1;
+    return state.selectedBobbin;
+  }
+
+  function getSelectedBobbin() {
+    return state.selectedBobbin;
+  }
+
+  /**
+   * Advances a single bobbin's phase and progress in the given direction (-1 left, +1 right).
+   */
+  function advanceBobbin(bobbinId, direction, radDelta, fillDelta) {
+    const target = state.bobbins[bobbinId];
+    if (!target) return;
+
+    target.phase += direction * radDelta;
+    target.progress += fillDelta;
+    if (target.progress > 1) {
+      target.progress -= 1;
+    } else if (target.progress < 0) {
+      target.progress += 1;
+    }
+  }
+
+  /**
+   * Immediate discrete wind step on key press or button click (-1 left, +1 right).
+   */
+  function windStep(direction) {
+    const dir = direction < 0 ? -1 : 1;
+    state.direction = dir;
+    advanceBobbin(state.selectedBobbin, dir, 0.55, 0.03);
+  }
+
+  /**
+   * Triggers a brief golden confirmation ring flash around the active bobbin.
+   */
+  function triggerConfirm() {
+    state.confirmFlash = 0.45;
+  }
+
   function isRunning() {
     return state.running;
+  }
+
+  function hasActiveEffect() {
+    return state.confirmFlash > 0;
   }
 
   function getSnapshot() {
     return {
       running: state.running,
-      phase: state.phase,
-      progress: state.progress,
+      selectedBobbin: state.selectedBobbin,
+      direction: state.direction,
+      confirmFlash: state.confirmFlash,
+      phase: state.bobbins[state.selectedBobbin].phase,
+      progress: state.bobbins[state.selectedBobbin].progress,
+      bobbins: {
+        1: { ...state.bobbins[1] },
+        2: { ...state.bobbins[2] }
+      },
       colorKey: state.colorKey,
       color: getColorSpec()
     };
   }
 
   /**
-   * Advances winding phase and wrap fill smoothly using frame deltaTime.
+   * Advances auto-winding, held manual winding (A/D/Arrows), and confirm flash timer.
    */
-  function update(deltaTime) {
+  function update(deltaTime, levelNumber = 1, manualDirection = 0) {
+    if (state.confirmFlash > 0) {
+      state.confirmFlash = Math.max(0, state.confirmFlash - deltaTime);
+    }
+
+    if (manualDirection !== 0) {
+      const dir = manualDirection < 0 ? -1 : 1;
+      state.direction = dir;
+      advanceBobbin(
+        state.selectedBobbin,
+        dir,
+        MANUAL_SPEED_RAD * deltaTime,
+        MANUAL_FILL_RATE * deltaTime
+      );
+      return;
+    }
+
     if (!state.running) return;
 
-    state.phase += WIND_SPEED_RAD * deltaTime;
-    state.progress += FILL_RATE * deltaTime;
-
-    // Loop smoothly once a bobbin spool cycle completes
-    if (state.progress > 1) {
-      state.progress -= 1;
+    advanceBobbin(1, state.direction, WIND_SPEED_RAD * deltaTime, FILL_RATE * deltaTime);
+    if (levelNumber === 2) {
+      advanceBobbin(2, state.direction, WIND_SPEED_RAD * deltaTime, FILL_RATE * deltaTime);
     }
   }
 
@@ -88,7 +167,6 @@ const ThreadAnimation = (() => {
    * Draws a small brass tension guide eyelet mounted on the workbench.
    */
   function drawGuideEyelet(ctx, x, y, benchTopY) {
-    // Support post
     ctx.strokeStyle = "#8c5c1c";
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -96,13 +174,11 @@ const ThreadAnimation = (() => {
     ctx.lineTo(x, y + 5);
     ctx.stroke();
 
-    // Brass base collar
     ctx.fillStyle = "#c9923d";
     ctx.beginPath();
     ctx.ellipse(x, benchTopY + 2, 7, 2.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brass eyelet ring
     ctx.strokeStyle = "#f7cf73";
     ctx.lineWidth = 2.2;
     ctx.beginPath();
@@ -114,6 +190,7 @@ const ThreadAnimation = (() => {
    * Draws the connected thread path from supply spool -> eyelet -> animated wrap on bobbin.
    */
   function drawAnimatedRig(ctx, {
+    bobbinId,
     spoolX,
     spoolY,
     eyeletX,
@@ -123,9 +200,9 @@ const ThreadAnimation = (() => {
     bobbinWidth,
     bobbinHeight,
     benchTopY,
-    phaseOffset,
     colorSpec,
-    fromRight = false
+    fromRight = false,
+    isActiveRig = true
   }) {
     const flangeH = 11;
     const coreW = Math.round(bobbinWidth * 0.72);
@@ -133,22 +210,19 @@ const ThreadAnimation = (() => {
     const coreX = bobbinCenterX - coreW / 2;
     const coreY = bobbinBottomY - bobbinHeight + flangeH;
 
-    // 1. Level-wind traverse position: moves smoothly up & down along the bobbin barrel
-    const localPhase = state.phase + phaseOffset;
+    const bobbinState = state.bobbins[bobbinId] || state.bobbins[1];
+    const localPhase = bobbinState.phase;
     const traverse = 0.5 + 0.5 * Math.sin(localPhase * 0.45);
     const feedY = coreY + 6 + traverse * (coreH - 12);
     const feedEdgeX = fromRight ? coreX + coreW : coreX;
 
-    // Subtle tension vibration while winding is running
     const tensionDip = state.running ? Math.sin(localPhase * 2.2) * 2.2 : 3.5;
 
-    // 2. Brass tension guide eyelet
     drawGuideEyelet(ctx, eyeletX, eyeletY, benchTopY);
 
-    // 3. Connected thread: Supply Spool -> Brass Eyelet -> Bobbin Barrel
     ctx.save();
     ctx.strokeStyle = colorSpec.highlight;
-    ctx.lineWidth = 2.1;
+    ctx.lineWidth = isActiveRig ? 2.3 : 1.8;
     ctx.lineCap = "round";
     ctx.beginPath();
     ctx.moveTo(spoolX, spoolY);
@@ -166,14 +240,13 @@ const ThreadAnimation = (() => {
     );
     ctx.stroke();
 
-    // 4. Animated wrapping strands sweeping across the front of the bobbin barrel
+    // Animated wrapping strands clipped cleanly inside the bobbin barrel
     ctx.beginPath();
     ctx.rect(coreX, coreY, coreW, coreH);
     ctx.clip();
 
     const activeStrands = 5;
     for (let i = 0; i < activeStrands; i++) {
-      // Normalized 0..1 sweep across the front face of the cylinder
       const cycle = ((localPhase / (Math.PI * 2)) + i / activeStrands) % 1;
       const u = cycle < 0 ? cycle + 1 : cycle;
       const startX = fromRight ? coreX + coreW * (1 - u) : coreX + coreW * u;
@@ -189,7 +262,6 @@ const ThreadAnimation = (() => {
       ctx.stroke();
     }
 
-    // Bright contact bead where the incoming thread wraps onto the bobbin
     ctx.globalAlpha = 0.95;
     ctx.fillStyle = "#fff6e0";
     ctx.beginPath();
@@ -206,8 +278,8 @@ const ThreadAnimation = (() => {
     const colorSpec = getColorSpec();
 
     if (levelNumber === 2) {
-      // Bobbin 1 fed from Left Rack Supply Spool (x=295)
       drawAnimatedRig(ctx, {
+        bobbinId: 1,
         spoolX: 295,
         spoolY: 322,
         eyeletX: 332,
@@ -217,13 +289,13 @@ const ThreadAnimation = (() => {
         bobbinWidth: 70,
         bobbinHeight: 68,
         benchTopY,
-        phaseOffset: 0,
         colorSpec,
-        fromRight: false
+        fromRight: false,
+        isActiveRig: state.selectedBobbin === 1
       });
 
-      // Bobbin 2 fed from Right Supply Spool (x=642)
       drawAnimatedRig(ctx, {
+        bobbinId: 2,
         spoolX: 642,
         spoolY: 320,
         eyeletX: 622,
@@ -233,15 +305,15 @@ const ThreadAnimation = (() => {
         bobbinWidth: 70,
         bobbinHeight: 68,
         benchTopY,
-        phaseOffset: Math.PI * 0.75,
         colorSpec,
-        fromRight: true
+        fromRight: true,
+        isActiveRig: state.selectedBobbin === 2
       });
       return;
     }
 
-    // Level 1: Central Bobbin (x=480) fed from Left Rack Supply Spool (x=295)
     drawAnimatedRig(ctx, {
+      bobbinId: 1,
       spoolX: 295,
       spoolY: 322,
       eyeletX: 372,
@@ -251,9 +323,9 @@ const ThreadAnimation = (() => {
       bobbinWidth: 76,
       bobbinHeight: 70,
       benchTopY,
-      phaseOffset: 0,
       colorSpec,
-      fromRight: false
+      fromRight: false,
+      isActiveRig: true
     });
   }
 
@@ -263,7 +335,12 @@ const ThreadAnimation = (() => {
     stop,
     reset,
     setColor,
+    selectBobbin,
+    getSelectedBobbin,
+    windStep,
+    triggerConfirm,
     isRunning,
+    hasActiveEffect,
     getSnapshot,
     update,
     draw
