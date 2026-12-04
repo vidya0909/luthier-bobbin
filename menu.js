@@ -15,7 +15,7 @@ const LEVEL_DATA = {
     badge: "Level 1 — Easy",
     title: "Guided Workshop",
     summary:
-      "Level 1 test animation: watch the connected thread wrap smoothly around the central wooden bobbin."
+      "Goal: Complete 4 simple seam patterns using A/← (Left) and D/→ (Right). Watch your timer, spool thread, and string tension!"
   },
   2: {
     badge: "Level 2 — Medium",

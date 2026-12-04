@@ -30,6 +30,7 @@ const RhythmGame = (() => {
     rafId: null,
     lastTimestamp: 0,
     elapsedInState: 0,
+    autoNextTimer: 0,
     lastControlFeedback: "Ready — use A/D, Arrows, 1/2, Space, R, or click a bobbin.",
     isInitialized: false
   };
@@ -48,12 +49,18 @@ const RhythmGame = (() => {
     const timerActive = typeof GameTimer !== "undefined" && GameTimer.isRunning();
     const windHeld =
       typeof InputControls !== "undefined" && InputControls.getHeldWindDirection() !== 0;
+    const autoNextActive = state.autoNextTimer > 0;
     const tabVisible = typeof document === "undefined" || !document.hidden;
 
     return (
       state.gameState === GAME_STATES.PLAYING &&
       tabVisible &&
-      (animActive || matchFeedbackActive || milestoneActive || timerActive || windHeld)
+      (animActive ||
+        matchFeedbackActive ||
+        milestoneActive ||
+        timerActive ||
+        windHeld ||
+        autoNextActive)
     );
   }
 
@@ -209,6 +216,7 @@ const RhythmGame = (() => {
         }
 
         // Update Combo, Score, and Balanced Bonus Time
+        let levelCompleted = false;
         if (typeof ComboSystem !== "undefined") {
           if (matchResult.status === "completed") {
             const comboRes = ComboSystem.onPatternCompleted(
@@ -223,12 +231,29 @@ const RhythmGame = (() => {
             } else if (comboRes.bonusCapReached) {
               message += " (Max bonus time reached)";
             }
+
+            if (comboRes.levelCompleted) {
+              levelCompleted = true;
+            } else if (state.currentLevel === 1) {
+              // Smoothly advance to the next pattern in Level 1 after 1 second
+              state.autoNextTimer = 1.0;
+            }
           } else if (matchResult.status === "incorrect") {
             const mistakeCombo = ComboSystem.onMistake();
             if (mistakeCombo.previousCombo > 0) {
               message += " Combo reset to 0x!";
             }
           }
+        }
+
+        if (levelCompleted) {
+          state.autoNextTimer = 0;
+          if (typeof ThreadAnimation !== "undefined") {
+            ThreadAnimation.stop();
+          }
+          setControlFeedback("Level 1 Complete! All 4 seam patterns mastered!");
+          setState(GAME_STATES.WON);
+          return;
         }
       } else {
         const arrow = directionCode === "L" ? "Left (←)" : "Right (→)";
@@ -501,6 +526,74 @@ const RhythmGame = (() => {
       releaseBtn.disabled =
         state.gameState !== GAME_STATES.PLAYING || TensionSystem.getTension() <= 0;
     }
+
+    syncResultOverlay();
+  }
+
+  /**
+   * Shows or hides the Level Completion / Game Over summary card inside .canvas-frame.
+   */
+  function syncResultOverlay() {
+    const overlay = document.getElementById("levelResultOverlay");
+    if (!overlay) return;
+
+    const isWon = state.gameState === GAME_STATES.WON;
+    const isGameOver = state.gameState === GAME_STATES.GAME_OVER;
+
+    if (!isWon && !isGameOver) {
+      overlay.hidden = true;
+      return;
+    }
+
+    overlay.hidden = false;
+
+    const card = document.getElementById("resultCard");
+    const badge = document.getElementById("resultBadge");
+    const title = document.getElementById("resultTitle");
+    const subtitle = document.getElementById("resultSubtitle");
+    const scoreEl = document.getElementById("resultScore");
+    const seamsEl = document.getElementById("resultSeams");
+    const bestEl = document.getElementById("resultBestCombo");
+    const timeEl = document.getElementById("resultTimeLeft");
+    const retryBtn = document.getElementById("resultRetryBtn");
+
+    if (card) {
+      card.classList.toggle("is-win", isWon);
+      card.classList.toggle("is-gameover", isGameOver);
+    }
+
+    const comboSnap = typeof ComboSystem !== "undefined" ? ComboSystem.getSnapshot() : null;
+    const timerSnap = typeof GameTimer !== "undefined" ? GameTimer.getSnapshot() : null;
+
+    if (badge) {
+      badge.textContent = isWon ? `LEVEL ${state.currentLevel} COMPLETE` : "GAME OVER";
+    }
+    if (title) {
+      title.textContent = isWon ? "Workshop Mastered!" : "Workshop Interrupted";
+    }
+    if (subtitle) {
+      if (isWon) {
+        subtitle.textContent =
+          state.currentLevel === 1
+            ? "You completed all 4 guided seam patterns!"
+            : "Great job completing the workshop challenge!";
+      } else if (typeof SpoolManager !== "undefined" && SpoolManager.hasDepletedGameOver()) {
+        subtitle.textContent = "Your required thread spool ran empty.";
+      } else if (typeof GameTimer !== "undefined" && GameTimer.hasTimedOut()) {
+        subtitle.textContent = "Time ran out before the patterns were finished.";
+      } else {
+        subtitle.textContent = "Try again to complete the workshop patterns.";
+      }
+    }
+
+    if (scoreEl) scoreEl.textContent = comboSnap ? String(comboSnap.score) : "0";
+    if (seamsEl) {
+      const target = comboSnap && comboSnap.targetPatterns ? ` / ${comboSnap.targetPatterns}` : "";
+      seamsEl.textContent = comboSnap ? `${comboSnap.patternsCompleted}${target}` : "0";
+    }
+    if (bestEl) bestEl.textContent = comboSnap ? `${comboSnap.highestCombo}x` : "0x";
+    if (timeEl) timeEl.textContent = timerSnap ? timerSnap.formatted : "0:00";
+    if (retryBtn) retryBtn.textContent = isWon ? "Play Again" : "Retry Level";
   }
 
   function startAnimation() {
@@ -581,6 +674,12 @@ const RhythmGame = (() => {
     }
     if (typeof ComboSystem !== "undefined") {
       ComboSystem.update(deltaTime);
+    }
+    if (state.autoNextTimer > 0) {
+      state.autoNextTimer = Math.max(0, state.autoNextTimer - deltaTime);
+      if (state.autoNextTimer === 0 && state.gameState === GAME_STATES.PLAYING) {
+        generateNewPattern();
+      }
     }
     if (typeof GameTimer !== "undefined") {
       const timedOut = GameTimer.update(deltaTime);
@@ -813,6 +912,7 @@ const RhythmGame = (() => {
     state.currentLevel = levelNumber;
     state.levelInfo = levelInfo;
     state.gameState = GAME_STATES.PLAYING;
+    state.autoNextTimer = 0;
 
     if (typeof GameTimer !== "undefined") {
       GameTimer.startForLevel(levelNumber);
@@ -858,6 +958,7 @@ const RhythmGame = (() => {
    * Generates a fresh seam pattern for the current level and resets pattern input tracking.
    */
   function generateNewPattern() {
+    state.autoNextTimer = 0;
     if (typeof SeamPatterns === "undefined") return null;
     const pattern = SeamPatterns.generatePattern(state.currentLevel);
     if (typeof PatternMatcher !== "undefined") {
@@ -884,6 +985,7 @@ const RhythmGame = (() => {
   }
 
   function returnToMenu() {
+    state.autoNextTimer = 0;
     if (typeof InputControls !== "undefined") {
       InputControls.clearHeldKeys();
     }

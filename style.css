@@ -550,10 +550,111 @@ kbd {
 }
 
 .canvas-frame {
+  position: relative;
   width: 100%;
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+/* Phase 15: Level Completion / Game Over Overlay */
+.level-result-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  background-color: rgba(16, 9, 5, 0.78);
+  border-radius: 12px;
+  z-index: 5;
+}
+
+.level-result-overlay[hidden] {
+  display: none;
+}
+
+.result-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 1.35rem 1.5rem;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(61, 38, 24, 0.98) 0%, rgba(36, 21, 13, 0.99) 100%);
+  border: 2px solid var(--accent-gold-bright);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+}
+
+.result-card.is-win {
+  border-color: #68c97a;
+}
+
+.result-card.is-gameover {
+  border-color: #ff7b6b;
+}
+
+.result-title {
+  margin-top: 0.6rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.5rem;
+  color: var(--accent-gold-bright);
+}
+
+.result-card.is-win .result-title {
+  color: #98f0a8;
+}
+
+.result-card.is-gameover .result-title {
+  color: #ff9c91;
+}
+
+.result-subtitle {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.result-stats-grid {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.result-stat {
+  padding: 0.5rem 0.65rem;
+  background-color: rgba(20, 12, 7, 0.75);
+  border: 1px solid var(--wood-border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.stat-label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  font-size: 1.05rem;
+  color: var(--accent-gold-bright);
+}
+
+.result-actions {
+  margin-top: 1.1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  justify-content: center;
+}
+
+.result-actions .btn-workshop {
+  flex: 1 1 160px;
+  min-height: 42px;
+  font-size: 0.92rem;
 }
 
 #gameCanvas {

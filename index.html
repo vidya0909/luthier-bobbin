@@ -319,6 +319,45 @@
       <!-- The HTML5 Canvas displaying the 2D Acoustic Workshop Environment -->
       <div class="canvas-frame">
         <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+        <!-- Phase 15: Level Completion & Game Over Screen Overlay -->
+        <div id="levelResultOverlay" class="level-result-overlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle" hidden>
+          <div id="resultCard" class="result-card">
+            <span id="resultBadge" class="demo-badge">LEVEL 1 COMPLETE</span>
+            <h3 id="resultTitle" class="result-title">Guided Workshop Mastered!</h3>
+            <p id="resultSubtitle" class="result-subtitle">
+              You completed all 4 seam patterns cleanly.
+            </p>
+
+            <div class="result-stats-grid">
+              <div class="result-stat">
+                <span class="stat-label">Score</span>
+                <strong id="resultScore" class="stat-value">0</strong>
+              </div>
+              <div class="result-stat">
+                <span class="stat-label">Seams</span>
+                <strong id="resultSeams" class="stat-value">0 / 4</strong>
+              </div>
+              <div class="result-stat">
+                <span class="stat-label">Best Combo</span>
+                <strong id="resultBestCombo" class="stat-value">0x</strong>
+              </div>
+              <div class="result-stat">
+                <span class="stat-label">Time Left</span>
+                <strong id="resultTimeLeft" class="stat-value">0:00</strong>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <button type="button" id="resultRetryBtn" class="btn-workshop btn-secondary">
+                Play Again
+              </button>
+              <button type="button" id="resultMainMenuBtn" class="btn-workshop btn-primary back-to-menu-btn">
+                Return to Main Menu
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- Phase 7 & 8: Animation, Interactive Winding, and Color Controls -->

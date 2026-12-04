@@ -20,7 +20,8 @@ const ComboSystem = (() => {
       maxComboBonusSteps: 5,
       milestoneInterval: 2,     // Milestone every 2 completed patterns
       bonusSecondsPerMilestone: 5,
-      maxTotalBonusSeconds: 15  // Hard cap prevents unlimited timer extension
+      maxTotalBonusSeconds: 15, // Hard cap prevents unlimited timer extension
+      targetPatterns: 4         // Level 1 win goal: complete 4 seam patterns
     },
     2: {
       basePoints: 150,
@@ -29,7 +30,8 @@ const ComboSystem = (() => {
       maxComboBonusSteps: 5,
       milestoneInterval: 2,
       bonusSecondsPerMilestone: 6,
-      maxTotalBonusSeconds: 20
+      maxTotalBonusSeconds: 20,
+      targetPatterns: null      // Level 2 full gameplay reserved for next phase
     }
   });
 
@@ -128,6 +130,10 @@ const ComboSystem = (() => {
       pointsAwarded,
       currentCombo: state.currentCombo,
       highestCombo: state.highestCombo,
+      patternsCompleted: state.patternsCompleted,
+      targetPatterns: rules.targetPatterns,
+      levelCompleted:
+        rules.targetPatterns !== null && state.patternsCompleted >= rules.targetPatterns,
       isMilestone,
       bonusGranted,
       bonusCapReached,
@@ -172,6 +178,7 @@ const ComboSystem = (() => {
       currentCombo: state.currentCombo,
       highestCombo: state.highestCombo,
       patternsCompleted: state.patternsCompleted,
+      targetPatterns: rules.targetPatterns,
       totalBonusTimeGranted: state.totalBonusTimeGranted,
       maxTotalBonusSeconds: rules.maxTotalBonusSeconds,
       lastPointsAwarded: state.lastPointsAwarded,
@@ -226,7 +233,10 @@ const ComboSystem = (() => {
 
     ctx.fillStyle = "#95ba8f";
     ctx.textAlign = "right";
-    ctx.fillText(`SEAMS: ${state.patternsCompleted}`, 200, 97);
+    const seamsLabel = rules.targetPatterns
+      ? `SEAMS: ${state.patternsCompleted}/${rules.targetPatterns}`
+      : `SEAMS: ${state.patternsCompleted}`;
+    ctx.fillText(seamsLabel, 200, 97);
 
     ctx.fillStyle = "#f7cf73";
     ctx.font = "bold 18px Consolas, monospace";

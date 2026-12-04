@@ -223,6 +223,7 @@ const InputControls = (() => {
     const restartBtn = document.getElementById("restartLevelBtn");
     const newPatternBtn = document.getElementById("newPatternBtn");
     const releaseTensionBtn = document.getElementById("releaseTensionBtn");
+    const resultRetryBtn = document.getElementById("resultRetryBtn");
 
     if (windLeftBtn) {
       windLeftBtn.addEventListener("click", () => {
@@ -252,6 +253,11 @@ const InputControls = (() => {
     if (releaseTensionBtn) {
       releaseTensionBtn.addEventListener("click", () => {
         if (window.RhythmGame) window.RhythmGame.recoverTension();
+      });
+    }
+    if (resultRetryBtn) {
+      resultRetryBtn.addEventListener("click", () => {
+        if (window.RhythmGame) window.RhythmGame.restartLevel();
       });
     }
 

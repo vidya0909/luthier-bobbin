@@ -394,7 +394,14 @@ const SeamPatterns = (() => {
       let bannerColor = "#f7cf73";
 
       if (isCompleted) {
-        bannerText = "✓ PATTERN COMPLETE! Press Space or New Pattern to continue";
+        const isFinalWin =
+          currentPattern.level === 1 &&
+          typeof ComboSystem !== "undefined" &&
+          ComboSystem.getSnapshot().patternsCompleted >=
+            (ComboSystem.getRules(1).targetPatterns || 4);
+        bannerText = isFinalWin
+          ? "✓ ALL LEVEL 1 PATTERNS COMPLETE! WORKSHOP MASTERED!"
+          : "✓ PATTERN COMPLETE! Press Space or wait for next seam";
         bannerColor = "#8be39a";
       } else if (feedbackType === "incorrect" && feedbackFlash) {
         bannerColor = "#ff968a";
